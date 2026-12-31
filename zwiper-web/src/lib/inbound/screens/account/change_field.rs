@@ -7,6 +7,7 @@ use components::{ChangeFields, DrawerSheet, TOAST_NORMAL, change_focus, use_over
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::user::User;
 use zwipe_core::http::contracts::auth::{HttpChangeEmail, HttpChangeUsername};
 use zwipe_ui::account;
 use zwipe_ui::screens::account::{EMAIL_FAILED, Field, Sheet, USERNAME_FAILED};
@@ -17,12 +18,14 @@ use crate::inbound::chrome::enter_submit::EnterSubmit;
 use crate::inbound::telemetry;
 use crate::outbound::session_store::SessionStore;
 
-/// How `sheet`'s new value is judged: an email on Change email, else a username.
-fn value_error(sheet: Sheet) -> fn(&str) -> Option<String> {
-    if sheet == Sheet::Email {
-        account::email_error
-    } else {
-        account::username_error
+/// What is wrong with `sheet`'s new value: an email on Change email, else a username, and for the
+/// `current` user the one they already have.
+fn value_error(sheet: Sheet, current: Option<&User>, value: &str) -> Option<String> {
+    match (sheet == Sheet::Email, current) {
+        (true, Some(user)) => account::change_email_error(user.email.as_ref(), value),
+        (true, None) => account::email_error(value),
+        (false, Some(user)) => account::change_username_error(user.username.as_ref(), value),
+        (false, None) => account::username_error(value),
     }
 }
 
@@ -39,7 +42,6 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
     }));
     // The first field takes focus as the sheet opens, and the button that opened it gets it back.
     use_sheet_focus(open.into(), change_focus(sheet));
-    let check = value_error(sheet);
     let mut session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let toast = use_toast();
@@ -60,7 +62,7 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
     let attempted = submit_attempted();
     // A field is judged while it holds text, and every field once a submit was tried.
     let error = (!value().is_empty() || attempted)
-        .then(|| check(&value()))
+        .then(|| value_error(sheet, session.read().as_ref().map(|s| &s.user), &value()))
         .flatten();
     let password_error = (!password().is_empty() || attempted)
         .then(|| account::password_required(&password()))
@@ -78,7 +80,8 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             return;
         }
         submit_attempted.set(true);
-        if check(&typed).is_some() || account::password_required(&typed_password).is_some() {
+        let refused = value_error(sheet, session.peek().as_ref().map(|s| &s.user), &typed);
+        if refused.is_some() || account::password_required(&typed_password).is_some() {
             return;
         }
         is_loading.set(true);
@@ -103,6 +106,10 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                     .await
             };
             if let Ok(user) = saved {
+                // The new value is about to be the current one, which its own line would refuse.
+                value.set(String::new());
+                password.set(String::new());
+                submit_attempted.set(false);
                 let latest = session.peek().clone();
                 if let Some(mut latest) = latest {
                     latest.user = user;
@@ -172,4 +179,29 @@ fn filled(sheet: Sheet, value: &str, password: &str) -> bool {
             value
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use uuid::Uuid;
+    use zwipe_core::domain::user::{Email, Username};
+
+    use super::*;
+
+    #[test]
+    fn the_username_or_email_you_already_have_is_refused() {
+        let user = User::new(
+            Uuid::nil(),
+            Username::new("scotty").unwrap(),
+            Email::new("scotty@zwipe.net").unwrap(),
+        );
+        for (sheet, same, other) in [
+            (Sheet::Username, "scotty", "Scotty"),
+            (Sheet::Email, "scotty@zwipe.net", "other@zwipe.net"),
+        ] {
+            assert!(value_error(sheet, Some(&user), same).is_some());
+            assert_eq!(value_error(sheet, Some(&user), other), None);
+            assert_eq!(value_error(sheet, None, same), None);
+        }
+    }
 }
