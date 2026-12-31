@@ -401,6 +401,33 @@ async fn a_run_of_adds_whose_call_gives_no_pick_fails_with_no_adds(pool: PgPool)
 }
 
 #[sqlx::test]
+async fn a_run_of_adds_with_no_card_to_pick_from_asks_nothing_and_costs_no_run(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+    sqlx::query("UPDATE scryfall_data SET games = '{mtgo}'")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let run_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    let run = ended(&pool, user_id, run_id).await;
+    let notes = notes(&pool, run_id).await;
+    assert_eq!(run.state, RunState::Failed, "{notes}");
+    assert_eq!(run.failure, None, "no provider refused anything: {notes}");
+    assert_eq!(run.adds, [], "{notes}");
+    assert_eq!(advisor.requests().len(), 0, "nothing is asked: {notes}");
+    let used = Postgres::from_pool(pool.clone())
+        .fetch_used(user_id)
+        .await
+        .unwrap();
+    assert_eq!(used.runs_today, 0, "a run that asked nothing is given back");
+}
+
+#[sqlx::test]
 async fn a_run_of_adds_whose_call_breaks_after_a_pick_keeps_that_pick(pool: PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, user_id) = app.register_verified("tuner").await;

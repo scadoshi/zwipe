@@ -5,7 +5,7 @@ use std::mem;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use chrono::Utc;
 use regex::Regex;
 use serde_json::{Value, json};
@@ -30,9 +30,9 @@ use crate::domain::tune::brief::{self, Brief, Play, Read};
 use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::{
-    Audience, CALL_LIMIT, CheckedAnswer, CheckedCut, CutsOutcome, Failure, Feature, KeyedRun,
-    Limits, MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport,
-    RunState, RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
+    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
+    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
+    RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
@@ -836,12 +836,13 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
 
     /// A run of adds: builds the list the model picks from out of the card pool for the
     /// colors and play data in `list`, asks the run's model once with no fallback, and stores
-    /// each pick that holds up, and so shows it, the moment it is complete in the stream. What
-    /// the run ends with is chosen from the whole answer, so a pick shown early can give its
-    /// place to another under the caps.
+    /// each pick that holds up under the caps, and so shows it, the moment it is complete in the
+    /// stream. A pick shown keeps its place to the end: the choice over the whole answer only
+    /// takes the places still empty.
     ///
     /// No pick gets a call of its own. A deck with no card to pick from is asked nothing and
-    /// ends with no adds. The run fails when the pool can't be read, and when the call gives
+    /// its run fails, so it costs the player none of the day's runs. The run also fails when
+    /// the pool can't be read, and when the call gives
     /// no answer before a pick that holds up: places are only filled by code beside an answer
     /// of the model's. A call that breaks after such a pick keeps the picks that were complete.
     /// A failed run is stored with what the call cost.
@@ -870,7 +871,9 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             work.answer
                 .notes
                 .push("no card to pick from, nothing was asked".to_owned());
-            return Ok(());
+            self.save(work, Shown::More).await;
+            let nothing = anyhow!("no card in the deck's colors to pick from, nothing was asked");
+            return self.fail(work, AdvisorError::Call(nothing)).await;
         }
         let user = adds::prompt::user(brief, &listed.candidates);
         let screen = adds::checks::Screen::new(brief, &listed.candidates, &user);
@@ -901,7 +904,17 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         };
         let chosen = screen.choose(&answer);
         work.answer.plan = chosen.plan;
-        work.answer.adds = chosen.adds.into_iter().map(|add| add.add).collect();
+        // What the player has already seen keeps its place; the choice over the whole answer
+        // only takes the places after it.
+        for add in chosen.adds {
+            let shown = &mut work.answer.adds;
+            let seen = shown
+                .iter()
+                .any(|seen| seen.scryfall_data_id == add.add.scryfall_data_id);
+            if shown.len() < adds::prompt::SHOWN && !seen {
+                shown.push(add.add);
+            }
+        }
         work.answer.notes.extend(chosen.notes);
         Ok(())
     }
@@ -969,17 +982,19 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                 if proposal.cuts.len() == found {
                     return;
                 }
-                let checked = screen.check(&json!({"adds": proposal.cuts}));
-                work.progress.candidates = work.progress.candidates.max(count(checked.proposed));
-                let passed: Vec<CheckedCut> = checked
-                    .passed
-                    .into_iter()
-                    .take(adds::prompt::SHOWN)
-                    .map(|add| add.add)
-                    .collect();
-                if passed != work.answer.adds {
-                    work.answer.adds = passed;
-                    shown = Shown::More;
+                let arriving = screen.arriving(&json!({"adds": proposal.cuts}));
+                work.progress.candidates = work.progress.candidates.max(count(arriving.proposed));
+                // Only ever added to, so a card the player has seen is never taken back.
+                for add in arriving.adds {
+                    let seen = work
+                        .answer
+                        .adds
+                        .iter()
+                        .any(|seen| seen.scryfall_data_id == add.add.scryfall_data_id);
+                    if work.answer.adds.len() < adds::prompt::SHOWN && !seen {
+                        work.answer.adds.push(add.add);
+                        shown = Shown::More;
+                    }
                 }
             }
         }

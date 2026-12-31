@@ -100,6 +100,15 @@ pub struct Checked {
     pub notes: Vec<String>,
 }
 
+/// The adds an answer still arriving has to show so far.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Arriving {
+    /// The adds to show, at most [`SHOWN`], in the order shown.
+    pub adds: Vec<Add>,
+    /// How many picks the answer held, passed or not.
+    pub proposed: usize,
+}
+
 /// The adds a run comes back with.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Chosen {
@@ -373,6 +382,48 @@ impl<'run> Screen<'run> {
         true
     }
 
+    /// The adds a run can show for `answer` while more of it is still arriving: the first
+    /// [`SHOWN`] picks that pass and stay under the caps, in the model's order. A pick the caps
+    /// hold back is left out, and no place is filled. Picks added to the end of `answer` only
+    /// add to the end of this.
+    #[must_use]
+    pub fn arriving(&self, answer: &Value) -> Arriving {
+        let Checked {
+            passed, proposed, ..
+        } = self.check(answer);
+        let five = five::under_caps(&self.read(&passed), &self.commander_types());
+        let adds = five
+            .shown
+            .iter()
+            .filter_map(|place| passed.get(*place).cloned())
+            .collect();
+        Arriving { adds, proposed }
+    }
+
+    /// The creature types of the deck's commanders.
+    fn commander_types(&self) -> Vec<&str> {
+        self.brief
+            .commanders
+            .iter()
+            .flat_map(|card| notes::subtypes(&card.type_line))
+            .collect()
+    }
+
+    /// `passed` as the choice of the five reads it.
+    fn read(&self, passed: &[Add]) -> Vec<Passed> {
+        passed
+            .iter()
+            .map(|kept| Passed {
+                name: kept.add.name.clone(),
+                type_line: self
+                    .candidates
+                    .get(kept.place)
+                    .map_or_default(|listed| listed.card.type_line.clone()),
+                fills: kept.fills.clone(),
+            })
+            .collect()
+    }
+
     /// The adds a run shows for a whole `answer`: the first [`SHOWN`] picks that pass, under
     /// the caps on lands, on cards for one count and on creatures of the commander's type; a
     /// place the caps leave empty goes to the first pick they held back; and a place the model
@@ -389,24 +440,7 @@ impl<'run> Screen<'run> {
         if proposed != PICKS {
             notes.push(format!("asked for {PICKS} picks, got {proposed}"));
         }
-        let commander_types: Vec<&str> = self
-            .brief
-            .commanders
-            .iter()
-            .flat_map(|card| notes::subtypes(&card.type_line))
-            .collect();
-        let read: Vec<Passed> = passed
-            .iter()
-            .map(|kept| Passed {
-                name: kept.add.name.clone(),
-                type_line: self
-                    .candidates
-                    .get(kept.place)
-                    .map_or_default(|listed| listed.card.type_line.clone()),
-                fills: kept.fills.clone(),
-            })
-            .collect();
-        let five = five::five(&read, &commander_types);
+        let five = five::five(&self.read(&passed), &self.commander_types());
         notes.extend(five.notes);
         let mut adds: Vec<Add> = five
             .shown
@@ -717,6 +751,63 @@ mod tests {
                 chosen.notes.iter().any(|made| made == note),
                 "{:?}",
                 chosen.notes
+            );
+        }
+    }
+
+    #[test]
+    fn a_pick_shown_while_the_answer_arrives_keeps_its_place_to_the_end() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let cases: [&[&str]; 2] = [
+            &[
+                "Test Land A",
+                "Test Land B",
+                "Test Land C",
+                "Lightning Greaves",
+                "Fellwar Stone",
+                "Path to Exile",
+            ],
+            &[
+                "Test Land A",
+                "Test Land B",
+                "Test Land C",
+                "Lightning Greaves",
+            ],
+        ];
+        for picked in cases {
+            let mut shown: Vec<String> = Vec::new();
+            for arrived in 1..=picked.len() {
+                let arriving = screen.arriving(&answer(&list, &picked[..arrived]));
+                let now: Vec<String> = names(&arriving.adds)
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect();
+                assert_eq!(arriving.proposed, arrived);
+                assert_eq!(
+                    now.get(..shown.len()),
+                    Some(shown.as_slice()),
+                    "after {arrived} picks nothing shown has moved or gone"
+                );
+                assert!(
+                    !now.iter().any(|name| name == "Test Land C"),
+                    "a third land is held back, not shown: {now:?}"
+                );
+                shown = now;
+            }
+            let chosen = screen.choose(&answer(&list, picked));
+            let ended = names(&chosen.adds);
+            assert_eq!(
+                ended.get(..shown.len()),
+                Some(
+                    shown
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .as_slice()
+                ),
+                "the end only fills the places after what was shown"
             );
         }
     }

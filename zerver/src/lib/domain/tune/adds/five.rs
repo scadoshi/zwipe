@@ -88,6 +88,21 @@ pub struct Five {
 /// `commander_types`. A place the caps would leave empty goes to the first pick held back.
 #[must_use]
 pub fn five(passed: &[Passed], commander_types: &[&str]) -> Five {
+    let mut chosen = under_caps(passed, commander_types);
+    let room = SHOWN.saturating_sub(chosen.shown.len());
+    let waiting: Vec<usize> = (0..passed.len())
+        .filter(|place| !chosen.shown.contains(place))
+        .take(room)
+        .collect();
+    chosen.shown.extend(waiting);
+    chosen
+}
+
+/// The first [`SHOWN`] of `passed` that the caps let through, in the model's order, with no
+/// place given to a pick held back. More picks after `passed` only ever add to the end of
+/// what this chooses, so it is what a run can show while its answer is still arriving.
+#[must_use]
+pub fn under_caps(passed: &[Passed], commander_types: &[&str]) -> Five {
     let mut chosen = Five::default();
     let (mut lands, mut tribe) = (0_usize, 0_usize);
     let mut per_target: Vec<TargetKind> = Vec::new();
@@ -131,12 +146,6 @@ pub fn five(passed: &[Passed], commander_types: &[&str]) -> Five {
             chosen.shown.push(place);
         }
     }
-    let room = SHOWN.saturating_sub(chosen.shown.len());
-    let waiting: Vec<usize> = (0..passed.len())
-        .filter(|place| !chosen.shown.contains(place))
-        .take(room)
-        .collect();
-    chosen.shown.extend(waiting);
     chosen
 }
 
