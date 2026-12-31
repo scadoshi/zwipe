@@ -120,7 +120,10 @@ const NOT_A_TYPE_CLAIM: [&str; 17] = [
 const ABSENCE: [&str; 6] = ["lack", "lacks", "lacking", "no", "without", "missing"];
 
 /// What may follow an effect for the words to be about the deck.
-const DECK_WORDS: [&str; 4] = ["deck", "theme", "strategy", "build"];
+const DECK_WORDS: [&str; 5] = ["deck", "decks", "theme", "strategy", "build"];
+
+/// How a claim opens when the word is the card's own, whatever follows it.
+const POSSESSIVE: [&str; 3] = ["its ", "this card's ", "the card's "];
 
 /// How far back a claim looks for words that make it about another card.
 const OTHER_CARD_REACH: usize = 40;
@@ -507,6 +510,11 @@ fn opens_with(text: &str, prefix: &str) -> bool {
         .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
 }
 
+/// Whether `text` opens with the whole word `word`, in any case.
+fn opens_with_word(text: &str, word: &str) -> bool {
+    opens_with(text, word) && !after(text, word.len()).starts_with(|c: char| c.is_alphanumeric())
+}
+
 /// Whether `text` closes with `suffix`, in any case.
 fn closes_with(text: &str, suffix: &str) -> bool {
     text.len()
@@ -519,10 +527,9 @@ fn closes_with(text: &str, suffix: &str) -> bool {
 /// own type: "creature-heavy", "artifact and enchantment removal".
 fn is_no_type_claim(next: &str) -> bool {
     let opens_with_a_type = |text: &str| {
-        TYPE_WORDS.iter().any(|(word, _)| {
-            opens_with(text, word)
-                && !after(text, word.len()).starts_with(|c: char| c.is_alphanumeric())
-        })
+        TYPE_WORDS
+            .iter()
+            .any(|(word, _)| opens_with_word(text, word))
     };
     next.starts_with('-')
         || opens_with(next, " land")
@@ -538,9 +545,10 @@ fn claims_effect(said: &str, next: &str) -> bool {
     let absent = said
         .split(|c: char| !c.is_alphanumeric())
         .any(|word| ABSENCE.iter().any(|not| word.eq_ignore_ascii_case(not)));
-    let about_the_deck = next
-        .strip_prefix([' ', '-'])
-        .is_some_and(|next| DECK_WORDS.iter().any(|word| opens_with(next, word)));
+    let about_the_deck = !POSSESSIVE.iter().any(|own| opens_with(said, own))
+        && next
+            .strip_prefix([' ', '-'])
+            .is_some_and(|next| DECK_WORDS.iter().any(|word| opens_with_word(next, word)));
     !absent && !about_the_deck
 }
 
@@ -1678,6 +1686,24 @@ mod tests {
             "Its lack of haste hurts, and its haste is wasted.",
         ] {
             assert_eq!(rules(&spell, reason), ["word"], "{reason}");
+        }
+    }
+
+    #[test]
+    fn the_cards_own_word_is_a_claim_whatever_follows_it() {
+        let spell = card("{2}{G}{G}", 4.0, "Sorcery", "Draw a card.", &[]);
+        for reason in [
+            "Its lifelink builds a lead you don't need.",
+            "This card's trample builds nothing here.",
+            "Its lifegain theme is off plan.",
+        ] {
+            assert_eq!(rules(&spell, reason), ["word"], "{reason}");
+        }
+        for reason in [
+            "This is a lifegain build, and this does nothing for it.",
+            "This is a card for lifegain decks.",
+        ] {
+            assert_eq!(rules(&spell, reason), NONE, "{reason}");
         }
     }
 
