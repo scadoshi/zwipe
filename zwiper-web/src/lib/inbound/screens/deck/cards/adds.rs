@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::time::Duration;
 
+use components::hint::ContentHintDialog;
 use components::keys::use_undo_key;
 use components::swipe_stack::{
     Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
@@ -532,6 +533,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
     let eye = use_details_eye(show_details);
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
     let drafts = use_signal(Drafts::default);
     let mut entering = driver.entering;
     let control = use_swipe_control();
@@ -573,6 +575,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
     let loading = state.pile_state().deck_loading();
     let can_undo = state.can_undo();
     let status_line = state.status_line();
+    let added_rows = state.added_rows();
     let count = state.count().map(|(at, of)| format!("{at}/{of}"));
     let fill = state.pile_state().fill();
     // The charts a reason points at read the deck as the swipes have left it.
@@ -617,6 +620,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
             title_count: count.clone(),
             // Beside the deck's column the column holds the title's place, as on Add.
             titled: deck_column && view != View::DeckFailed,
+            on_hint: move |()| hint_open.set(true),
             if view == View::DeckFailed {
                 div { class: "screen-content",
                     ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
@@ -691,7 +695,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
                             View::End { added, full } => rsx! {
                                 CutsEnd {
                                     heading: tune_adds::added_count(added),
-                                    rows: Vec::new(),
+                                    rows: added_rows,
                                     slots: full,
                                     currency,
                                     on_cuts: offers_cuts.then(|| EventHandler::new(move |()| {
@@ -751,5 +755,6 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
         if !deck_column {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
         }
+        ContentHintDialog { open: hint_open, content: tune_adds::adds_hint() }
     }
 }
