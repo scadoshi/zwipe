@@ -175,6 +175,26 @@ impl AddDeck {
             .map(|at| self.main.remove(at))
     }
 
+    /// Settles the main deck on one entry of `card`, which the server says the deck already holds:
+    /// a second one goes, and a missing one is counted in. A card the maybeboard has is on neither
+    /// count.
+    pub fn count_held(&mut self, card: Card) {
+        let oracle_id = card.scryfall_data.oracle_id;
+        if oracle_id.is_none() {
+            return;
+        }
+        let same = |e: &DeckEntry| e.card.scryfall_data.oracle_id == oracle_id;
+        let wanted = usize::from(!self.maybeboard.iter().any(same));
+        let counted = self.main.iter().filter(|e| same(e)).count();
+        if counted < wanted {
+            self.main.push(entry(self.id, card, Board::Deck));
+        } else if counted > wanted
+            && let Some(at) = self.main.iter().rposition(same)
+        {
+            self.main.remove(at);
+        }
+    }
+
     /// Whether the main board reached its land target, or the format's default when the deck sets none. Never when the target is off.
     #[must_use]
     pub fn lands_at_target(&self) -> bool {

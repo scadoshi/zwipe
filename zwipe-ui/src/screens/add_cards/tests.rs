@@ -2985,3 +2985,37 @@ fn a_pile_whose_only_card_the_deck_already_holds_searches_again() {
     assert_eq!(top(&state), None);
     assert!(refused.contains(&Effect::Rerun), "{refused:?}");
 }
+
+#[test]
+fn an_add_again_after_a_refused_undo_counts_the_card_once() {
+    let added = card("A");
+    let mut state = serving(&[added.clone(), card("B")]);
+    let add = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let _landed = state.update(Action::Added {
+        ticket: add,
+        deck_card: Box::new(serving_deck_card(&added)),
+    });
+    let with_it = state.fill();
+    let claim = ticket_of(&state.update(Action::Undo));
+    let delete = ticket_of(&state.update(Action::Taken {
+        ticket: claim,
+        taken: None,
+    }));
+    let _refused = state.update(Action::Failed { ticket: delete });
+    assert_eq!(state.fill(), with_it, "the deck still holds it");
+    let again = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let _held = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(state.fill(), with_it, "one copy, counted once");
+}
+
+#[test]
+fn a_card_another_tab_added_counts_though_its_add_was_undone() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let without = state.fill();
+    let add = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let with_it = state.fill();
+    let _undone = state.update(Action::Undo);
+    assert_eq!(state.fill(), without);
+    let _held = state.update(Action::AlreadyIn { ticket: add });
+    assert_eq!(state.fill(), with_it, "the other tab's copy is in the deck");
+}

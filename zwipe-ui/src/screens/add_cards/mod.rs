@@ -1437,15 +1437,20 @@ impl State {
     }
 
     /// Settles an add the server refused because the deck holds the card: it leaves the pile,
-    /// its count stays, and there is nothing of this visit's to undo.
+    /// it is counted once, and there is nothing of this visit's to undo.
     fn already_in(&mut self, ticket: Ticket) -> Vec<Effect> {
-        let Some(Pending::Add { card, .. }) = self.take(ticket) else {
+        let Some(Pending::Add { card, board, .. }) = self.take(ticket) else {
             return Vec::new();
         };
         let card_id = card.scryfall_data.id;
         let undone = self.in_flight.finish(card_id) == AddOutcome::Undo;
         if let (Some(deck), Some(oracle_id)) = (&mut self.deck, card.scryfall_data.oracle_id) {
             deck.in_deck.insert(oracle_id);
+        }
+        if !board.is_maybeboard()
+            && let Some(deck) = &mut self.deck
+        {
+            deck.count_held(*card);
         }
         let mut effects = Vec::new();
         let emptied = if undone {
