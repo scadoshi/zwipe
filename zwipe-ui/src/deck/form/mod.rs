@@ -135,13 +135,21 @@ pub fn reseed_oracle_tags(
 /// The type line every Time Lord Doctor carries, which a Doctor's companion partners with.
 const TIME_LORD_DOCTOR: &str = "Time Lord Doctor";
 
-/// Narrows a partner search toward the cards `commander` can pair with, by its partner ability; with no commander, toward every card with one. Only fields the user's filter leaves unset are narrowed, and the narrowing only trims the pages: [`legal_partners`] decides.
+/// Asks for `keyword` beside the keywords the filter already asks for.
+fn require_keyword(builder: &mut CardQueryBuilder, keyword: &str) {
+    let mut all = builder.keywords_contains_all().unwrap_or_default().to_vec();
+    if !all.iter().any(|held| held.eq_ignore_ascii_case(keyword)) {
+        all.push(keyword.to_owned());
+        builder.set_keywords_contains_all(all);
+    }
+}
+
+/// Narrows a partner search toward the cards `commander` can pair with, by its partner ability; with no commander, toward every card with one. Only fields the user's filter leaves unset are narrowed, except the keywords, which it adds to, and the narrowing only trims the pages: [`legal_partners`] decides.
 pub fn narrow_to_partners(builder: &mut CardQueryBuilder, commander: Option<&Card>) {
     let Some(commander) = commander else {
         builder.set_is_partner(true);
         return;
     };
-    let keywords_free = builder.keywords_contains_all().is_none();
     match partner_kind(commander) {
         Some(PartnerKind::Named(name)) => {
             if builder.name_contains().is_none() {
@@ -149,9 +157,7 @@ pub fn narrow_to_partners(builder: &mut CardQueryBuilder, commander: Option<&Car
             }
         }
         Some(PartnerKind::Generic) => {
-            if keywords_free {
-                builder.set_keywords_contains_all(["Partner"]);
-            }
+            require_keyword(builder, "Partner");
             if builder.keywords_excludes().is_none() {
                 builder.set_keywords_excludes(["Partner with"]);
             }
@@ -167,9 +173,7 @@ pub fn narrow_to_partners(builder: &mut CardQueryBuilder, commander: Option<&Car
             }
         }
         None if is_time_lord_doctor(commander) => {
-            if keywords_free {
-                builder.set_keywords_contains_all(["Doctor's companion"]);
-            }
+            require_keyword(builder, "Doctor's companion");
         }
         None => {
             builder.set_is_partner(true);
@@ -545,6 +549,26 @@ mod tests {
         let mut builder = CardQueryBuilder::new();
         narrow_to_partners(&mut builder, None);
         assert_eq!(builder.is_partner(), Some(true));
+    }
+
+    #[test]
+    fn a_partner_search_keeps_partner_beside_the_filters_keywords() {
+        let doctor = commander(
+            "The Fourteenth Doctor",
+            &[],
+            "",
+            "Legendary Creature \u{2014} Time Lord Doctor",
+        );
+        for (first, wanted) in [(tymna(), "Partner"), (doctor, "Doctor's companion")] {
+            let mut builder = CardQueryBuilder::new();
+            builder.set_keywords_contains_all(["Flying"]);
+            narrow_to_partners(&mut builder, Some(&first));
+            narrow_to_partners(&mut builder, Some(&first));
+            assert_eq!(
+                builder.keywords_contains_all(),
+                Some(&["Flying".to_owned(), wanted.to_owned()][..])
+            );
+        }
     }
 
     #[test]
