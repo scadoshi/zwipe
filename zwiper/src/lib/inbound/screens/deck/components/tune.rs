@@ -75,7 +75,7 @@ pub(crate) fn TuneWrench() -> Element {
 }
 
 /// The deck page's Tune popup, which grows out of whichever [`TuneWrench`] was pressed. Cuts
-/// opens the Cuts screen for `deck_id`.
+/// opens the Cuts screen for `deck_id` and Adds opens the Adds screen.
 #[component]
 pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
     let dock: TuneDock = use_context();
@@ -89,7 +89,10 @@ pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
                     Kind::Cuts => {
                         navigator.push(Router::TuneCuts { deck_id });
                     }
-                    Kind::Adds | Kind::Skips | Kind::Problems => {}
+                    Kind::Adds => {
+                        navigator.push(Router::TuneAdds { deck_id });
+                    }
+                    Kind::Skips | Kind::Problems => {}
                 },
                 on_want_more: move |()| dock.want_more.call(()),
             }
@@ -150,6 +153,32 @@ mod tests {
         };
         assert_eq!(dock_html(Some(off)), "", "Tune off");
         assert_eq!(dock_html(None), "", "no answer yet");
+    }
+
+    #[test]
+    fn cuts_and_adds_each_open_their_own_screen() {
+        let source = include_str!("tune.rs");
+        let (screen, _) = source.split_once("#[cfg(test)]").unwrap();
+        let (_, picks) = screen
+            .split_once("on_pick: move |kind| match kind {")
+            .unwrap();
+        let (cuts, rest) = picks.split_once("Kind::Adds => {").unwrap();
+        let (adds, rest) = rest
+            .split_once("Kind::Skips | Kind::Problems => {}")
+            .unwrap();
+        assert!(cuts.contains("Kind::Cuts => {"), "{cuts}");
+        assert!(
+            cuts.contains("navigator.push(Router::TuneCuts { deck_id });"),
+            "{cuts}"
+        );
+        assert!(
+            adds.contains("navigator.push(Router::TuneAdds { deck_id });"),
+            "{adds}"
+        );
+        assert!(
+            rest.contains("on_want_more"),
+            "the kinds with no screen open nothing"
+        );
     }
 
     #[test]
