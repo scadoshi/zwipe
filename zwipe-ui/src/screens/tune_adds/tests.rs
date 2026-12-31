@@ -894,3 +894,74 @@ fn the_deck_drawer_is_titled_adds_to_the_deck() {
         "Add's own drawer keeps its verb"
     );
 }
+
+/// A visit come back to [`RUN`], finished with adds of `suggested`, every card in.
+fn come_back_to(built: &Deck, suggested: &[Card]) -> State {
+    let (mut state, landed) = opened_with(built, Some(RUN));
+    let ticket = run_ticket(&landed);
+    let run = Box::new(reading(TuneRunState::Done, suggested));
+    drop(state.update(Action::Read { ticket, run }));
+    for card in suggested {
+        drop(state.update(Action::Fetched(Box::new(card.clone()))));
+    }
+    state
+}
+
+#[test]
+fn the_end_of_a_run_come_back_to_counts_the_cards_added_before_the_leave() {
+    let suggested = cards(&["Bat", "Cat", "Dog", "Eel", "Fox"]);
+    // Bat and Dog were added before the screen was left.
+    let held = vec![card("Ant"), suggested[0].clone(), suggested[2].clone()];
+    let built = deck(deck_profile("Grow"), held);
+    let mut state = come_back_to(&built, &suggested);
+    assert_eq!(stacked(&state), ["Cat", "Eel", "Fox"]);
+
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 3, .. }), "{view:?}");
+    assert_eq!(
+        listed(&state),
+        [
+            ("Bat".to_owned(), 1),
+            ("Dog".to_owned(), 1),
+            ("Eel".to_owned(), 1)
+        ]
+    );
+}
+
+#[test]
+fn an_add_undone_on_a_run_come_back_to_leaves_the_cards_added_before_the_leave() {
+    let suggested = cards(&["Bat", "Cat", "Dog"]);
+    // Bat was added before the screen was left.
+    let built = deck(
+        deck_profile("Grow"),
+        vec![card("Ant"), suggested[0].clone()],
+    );
+    let mut state = come_back_to(&built, &suggested);
+
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Undo));
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 1, .. }), "{view:?}");
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
+}
+
+#[test]
+fn a_first_visit_counts_only_its_own_adds() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat", "Dog"]);
+    let mut state = with_adds(&built, &suggested);
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Add));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 2, .. }), "{view:?}");
+    assert_eq!(
+        listed(&state),
+        [("Bat".to_owned(), 1), ("Dog".to_owned(), 1)]
+    );
+}

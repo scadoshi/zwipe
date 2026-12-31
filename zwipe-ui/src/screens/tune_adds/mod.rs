@@ -14,7 +14,8 @@
 //! A visit left hands out its run with [`State::left`], and [`Action::Open`] with that run reads
 //! it again in place of asking, since asking for a deck that changed starts a new run. The
 //! cards the deck holds by then are left out, and the swipes made before the leave are not
-//! offered for Undo.
+//! offered for Undo. The end counts and lists those cards ahead of the visit's own adds, so it
+//! tells of every card of the run the deck holds.
 
 #[cfg(test)]
 mod tests;
@@ -141,7 +142,8 @@ pub enum View {
     NoAdds,
     /// Every add is decided: [`added_count`] of this many and [`DONE`]. Undo still works.
     End {
-        /// How many cards the player added on this visit.
+        /// How many of the run's cards the deck holds: the ones a run come back to found
+        /// there, and the ones added on this visit.
         added: usize,
         /// [`full_deck`] when the deck is at its format's size, which is when the screen
         /// offers Cuts.
@@ -345,6 +347,11 @@ pub struct State {
     /// The adds that are never dealt: the fetch failed, the deck held the card when its turn
     /// came, or the server refused the add because the deck holds it.
     left_out: Vec<Uuid>,
+    /// The cards of a run come back to that the deck held when their turn came, in the run's
+    /// order.
+    held: Vec<Uuid>,
+    /// Whether the run being dealt is one the visit opened with.
+    resumed: bool,
     /// The fetched cards.
     cards: Vec<Card>,
     /// The cards asked for by [`Effect::FetchCard`].
@@ -364,6 +371,8 @@ impl Default for State {
             pending: Pending::default(),
             dealt: Vec::new(),
             left_out: Vec::new(),
+            held: Vec::new(),
+            resumed: false,
             cards: Vec::new(),
             fetching: Vec::new(),
             decisions: Vec::new(),
@@ -449,6 +458,7 @@ impl State {
         };
         if let Some(run_id) = run_id {
             self.run.resume(run_id);
+            self.resumed = true;
             self.pending = Pending::Reading;
         } else {
             self.pending = Pending::Adds;
@@ -545,8 +555,13 @@ impl State {
                 break;
             };
             let swiped = self.decisions.iter().any(|(decided, _)| *decided == id);
-            if swiped || self.holds(card) {
+            if swiped {
                 self.left_out.push(id);
+            } else if self.holds(card) {
+                self.left_out.push(id);
+                if self.resumed && !self.held.contains(&id) {
+                    self.held.push(id);
+                }
             } else {
                 self.dealt.push(id);
             }
@@ -615,6 +630,7 @@ impl State {
         self.dealt.clear();
         self.left_out.clear();
         self.fetching.clear();
+        self.resumed = false;
         self.base = self.pile.swipes();
         self.pending = Pending::Adds;
         self.pile(add_cards::Action::Deal {
@@ -693,22 +709,28 @@ impl State {
         }
     }
 
-    /// How many cards the visit's standing swipes added.
-    fn added(&self) -> usize {
-        let decisions = self.decisions.iter();
-        decisions
-            .filter(|(_, said)| *said == TuneAction::Add)
-            .count()
-    }
-
-    /// The end screen's list: the cards added on this visit, in the order they were added, as
-    /// many as [`View::End`] counts. An add undone is not in it. Each row is one copy, since
-    /// a card the deck holds is never offered.
-    #[must_use]
-    pub fn added_rows(&self) -> Vec<CutRow> {
+    /// The run's cards the deck holds, as the end tells of them: the ones a run come back to
+    /// found in the deck, in the run's order, then the visit's standing adds, oldest first.
+    fn added_ids(&self) -> impl Iterator<Item = Uuid> + '_ {
         let decisions = self.decisions.iter();
         let added = decisions.filter(|(_, said)| *said == TuneAction::Add);
-        let cards = added.filter_map(|(id, _)| self.card(*id));
+        let held = self.held.iter().copied();
+        held.chain(added.map(|(id, _)| *id))
+    }
+
+    /// How many of the run's cards the deck holds: the ones a run come back to found there,
+    /// and the ones the visit's standing swipes added.
+    fn added(&self) -> usize {
+        self.added_ids().count()
+    }
+
+    /// The end screen's list, as many rows as [`View::End`] counts: the cards a run come back
+    /// to found in the deck, in the run's order, then the cards added on this visit, in the
+    /// order they were added. An add undone is not in it, and neither is one the server
+    /// refused. Each row is one copy.
+    #[must_use]
+    pub fn added_rows(&self) -> Vec<CutRow> {
+        let cards = self.added_ids().filter_map(|id| self.card(id));
         cards
             .map(|card| CutRow::Card {
                 card: Box::new(card.clone()),
