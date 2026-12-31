@@ -14,8 +14,9 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{TestApp, card, seed_cards};
-use serde_json::json;
+use axum::http::StatusCode;
+use common::{CardFixture, TestApp, card, seed_cards};
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 use zwipe::domain::tune::adds;
@@ -26,9 +27,13 @@ use zwipe::domain::tune::models::{
 use zwipe::domain::tune::ports::{Checking, Efforts, NoAnswer, TuneRepository};
 use zwipe::domain::tune::services::Service;
 use zwipe::domain::{access, deck};
+use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor};
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::contracts::tune::{TuneAction, TuneVerdict};
+use zwipe_core::http::paths::{
+    tune_adds_route, tune_cuts_route, tune_run_events_route, tune_run_ratings_route, tune_run_route,
+};
 
 fn default_limits() -> Limits {
     Limits::new(3, 50)
@@ -221,9 +226,9 @@ const COLORLESS: [(&str, &str); 7] = [
 /// A red card, which a deck with no color can't play.
 const RED: &str = "Lightning Bolt";
 
-/// Tune open to every account over a catalog of [`COLORLESS`] and [`RED`], asking `advisor`.
-async fn tune(pool: &PgPool, advisor: &ScriptedAdvisor) -> Tune {
-    let mut cards: Vec<_> = COLORLESS
+/// Seeds [`COLORLESS`], [`RED`] and `more`, every one of them printed on paper.
+async fn seed_catalog(pool: &PgPool, more: Vec<CardFixture>) {
+    let mut cards: Vec<CardFixture> = COLORLESS
         .iter()
         .zip(1..)
         .map(|((name, text), rank)| {
@@ -242,11 +247,17 @@ async fn tune(pool: &PgPool, advisor: &ScriptedAdvisor) -> Tune {
             .edhrec_rank(8)
             .commander_legal(),
     );
+    cards.extend(more);
     seed_cards(pool, &cards).await;
     sqlx::query("UPDATE scryfall_data SET games = '{paper}'")
         .execute(pool)
         .await
         .unwrap();
+}
+
+/// Tune open to every account over a catalog of [`COLORLESS`] and [`RED`], asking `advisor`.
+async fn tune(pool: &PgPool, advisor: &ScriptedAdvisor) -> Tune {
+    seed_catalog(pool, Vec::new()).await;
     let db = Postgres::from_pool(pool.clone());
     Service::new(
         db.clone(),
@@ -460,5 +471,267 @@ async fn a_run_of_adds_whose_call_breaks_after_a_pick_keeps_that_pick(pool: PgPo
     assert!(
         notes.to_string().contains("proposal stream failed"),
         "{notes}"
+    );
+}
+
+/// A colorless commander, so its deck picks from [`COLORLESS`].
+const COMMANDER: &str = "Karn, Test Golem";
+
+/// A pick of `name`, which the list numbers `candidate`, quoting `card_text` from the card.
+fn pick(candidate: u32, name: &str, card_text: &str, reason: &str) -> Value {
+    json!({
+        "candidate": candidate,
+        "name": name,
+        "card_text": card_text,
+        "reason": reason,
+        "metrics": [],
+    })
+}
+
+#[sqlx::test]
+async fn adds_through_the_router_start_read_back_take_a_rating_and_events_and_leave_cuts_alone(
+    pool: PgPool,
+) {
+    let limits = RateLimits {
+        tune_progress: Limit {
+            period: Duration::from_millis(1),
+            burst: 10_000,
+        },
+        ..RateLimits::default().with_every_period(Duration::from_secs(3600))
+    };
+    let advisor = ScriptedAdvisor::new();
+    let model = "claude-haiku-5-5";
+    let checking = Checking {
+        each_cut: true,
+        model: model.to_owned(),
+    };
+    let app = TestApp::with_tune_models(
+        pool.clone(),
+        &limits,
+        Some(Arc::new(advisor.clone())),
+        default_limits(),
+        Audience::Everyone,
+        (model, checking),
+    );
+    let commander = card(COMMANDER)
+        .type_line("Legendary Artifact Creature — Golem")
+        .oracle_text("Vigilance")
+        .edhrec_rank(9)
+        .commander_legal();
+    let commander_id = commander.id();
+    let commander_oracle_id = commander.oracle_id().unwrap();
+    seed_catalog(&pool, vec![commander]).await;
+    // Every colorless card is played with the commander, the first in the list the most.
+    let played: Vec<Value> = COLORLESS
+        .iter()
+        .zip([900, 850, 800, 750, 700, 650, 600])
+        .map(|((name, _), num_decks)| {
+            json!({
+                "name": name,
+                "synergy": 0.0,
+                "num_decks": num_decks,
+                "potential_decks": 1_000,
+            })
+        })
+        .collect();
+    sqlx::query(
+        "INSERT INTO commander_synergy (oracle_id, commander_name, payload) VALUES ($1, $2, $3)",
+    )
+    .bind(commander_oracle_id)
+    .bind(COMMANDER)
+    .bind(sqlx::types::Json(
+        json!({"lists": [{"tag": "topcards", "cards": played}]}),
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let (token, _) = app.register_verified("tuner").await;
+    let deck_id = app.create_deck(&token, "Golems", "commander").await;
+    let token = Some(token.as_str());
+    sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
+        .bind(commander_id)
+        .bind(deck_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let (status, cuts_before) = app
+        .post(&tune_cuts_route(deck_id), json!(null), token)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{cuts_before}");
+    assert_eq!(
+        cuts_before,
+        json!({
+            "outcome": "cuts",
+            "run_id": Uuid::nil(),
+            "cuts": [],
+            "runs_left": 3,
+            "fresh": false,
+        }),
+        "a deck too small to cut from"
+    );
+
+    let picked = [
+        pick(
+            201,
+            "Sol Ring",
+            "Add {C}{C}",
+            "The deck has no fast mana, and this gets its bigger spells out early.",
+        ),
+        pick(
+            202,
+            "Arcane Signet",
+            "Add one mana of any color",
+            "It comes down early and pays for the commander a turn sooner.",
+        ),
+        pick(
+            204,
+            "Thought Vessel",
+            "You have no maximum hand size",
+            "A full grip stays in hand through the long games this deck plays.",
+        ),
+        pick(
+            206,
+            "Skullclamp",
+            "draw two cards",
+            "Small creatures turn into fresh cards when they trade in combat.",
+        ),
+        pick(
+            207,
+            "Swiftfoot Boots",
+            "hexproof and haste",
+            "The commander attacks the turn it lands and is hard to answer.",
+        ),
+    ];
+    let names: Vec<&str> = picked
+        .iter()
+        .map(|pick| pick["name"].as_str().unwrap())
+        .collect();
+    advisor.push(Scripted::Answer(
+        json!({"plan": "Artifacts around a golem.", "adds": picked}),
+    ));
+
+    let (status, started) = app
+        .post(&tune_adds_route(deck_id), json!(null), token)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    assert_eq!(started["outcome"], "running", "{started}");
+    assert_eq!(started["runs_left"], 2, "{started}");
+    let run_id: Uuid = started["run_id"].as_str().unwrap().parse().unwrap();
+
+    let mut run = Value::Null;
+    for _ in 0..400 {
+        let (status, read) = app.get(&tune_run_route(run_id), token).await;
+        assert_eq!(status, StatusCode::OK, "{read}");
+        run = read;
+        if run["state"] != "running" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let notes = notes(&pool, run_id).await;
+    assert_eq!(run["state"], "done", "{run} {notes}");
+    assert_eq!(run["cuts"], json!([]), "a run of adds cuts nothing");
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT s.id FROM unnest($1::text[]) WITH ORDINALITY AS n (name, place)
+         JOIN scryfall_data s ON s.name = n.name ORDER BY n.place",
+    )
+    .bind(&names)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let adds = run["adds"].as_array().unwrap();
+    let shown: Vec<&str> = adds
+        .iter()
+        .map(|add| add["scryfall_data_id"].as_str().unwrap())
+        .collect();
+    let wanted: Vec<String> = ids.iter().map(Uuid::to_string).collect();
+    assert_eq!(shown, wanted, "five adds, in the model's order: {notes}");
+    for (add, pick) in adds.iter().zip(&picked) {
+        assert_eq!(add["reason"], pick["reason"], "{add}");
+        assert_eq!(add.get("rated"), None, "not rated yet: {add}");
+        assert_eq!(add.get("verdict"), None, "not rated yet: {add}");
+    }
+    let requests = advisor.requests();
+    assert_eq!(requests.len(), 1, "one call, and no check of any pick");
+    assert!(
+        requests[0].user.contains(COMMANDER),
+        "the prompt names the commander"
+    );
+
+    let (status, body) = app
+        .post(
+            &tune_run_ratings_route(run_id),
+            json!({"scryfall_data_id": ids[0], "verdict": "up"}),
+            token,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    for (id, action) in [(ids[0], "add"), (ids[1], "skip")] {
+        let (status, body) = app
+            .post(
+                &tune_run_events_route(run_id),
+                json!({"scryfall_data_id": id, "action": action}),
+                token,
+            )
+            .await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{action}: {body}");
+    }
+    let (status, body) = app
+        .post(
+            &tune_run_events_route(run_id),
+            json!({"scryfall_data_id": commander_id, "action": "add"}),
+            token,
+        )
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "a card the run never showed: {body}"
+    );
+    let events: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT scryfall_data_id, action FROM tune_events WHERE run_id = $1 ORDER BY action",
+    )
+    .bind(run_id)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        events,
+        [(ids[0], "add".to_owned()), (ids[1], "skip".to_owned())]
+    );
+
+    let (status, rated) = app.get(&tune_run_route(run_id), token).await;
+    assert_eq!(status, StatusCode::OK, "{rated}");
+    assert_eq!(rated["adds"][0]["rated"], true, "{rated}");
+    assert_eq!(rated["adds"][0]["verdict"], "up", "{rated}");
+    assert_eq!(rated["adds"][1].get("rated"), None, "{rated}");
+    let mut unrated = rated.clone();
+    let first = unrated["adds"][0].as_object_mut().unwrap();
+    first.remove("rated");
+    first.remove("verdict");
+    assert_eq!(unrated, run, "a rating changes nothing else in the run");
+
+    let (status, again) = app
+        .post(&tune_adds_route(deck_id), json!(null), token)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(
+        again,
+        json!({"outcome": "running", "run_id": run_id, "runs_left": 2}),
+        "the saved run is named, not run again"
+    );
+    assert_eq!(advisor.requests().len(), 1, "a saved answer asks nothing");
+
+    let (status, cuts_after) = app
+        .post(&tune_cuts_route(deck_id), json!(null), token)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{cuts_after}");
+    let mut expected = cuts_before;
+    expected["runs_left"] = json!(2);
+    assert_eq!(
+        cuts_after, expected,
+        "Cuts answers as it did before the run of adds, one of the day's runs used"
     );
 }
