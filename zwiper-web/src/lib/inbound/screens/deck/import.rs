@@ -1,7 +1,7 @@
 //! Import's drawer over the deck page: performs the shared model's effects with the web's client
 //! and draws [`ImportDrawer`]. What it knows and does is `zwipe_ui::screens::deck_import`.
 
-use components::ImportDrawer;
+use components::{ImportDrawer, Mounted, RootModel};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -22,7 +22,9 @@ use crate::inbound::telemetry;
 /// holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
-    model: Signal<State>,
+    /// The model, kept in the root while an import is out, so it still lands once the page goes.
+    root: RootModel<State>,
+    mounted: Mounted,
     open: Signal<bool>,
     text: Signal<String>,
     url: Signal<String>,
@@ -37,12 +39,15 @@ struct Driver {
 }
 
 impl Driver {
-    /// Applies `action` to the model and performs what it returns.
+    /// Applies `action` to the model and performs what it returns: all of it while the page is
+    /// up, and after that only the clearing of the deck's undo history.
     fn dispatch(self, action: Action) {
-        let mut model = self.model;
+        let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
-            self.perform(effect);
+            if self.mounted.get() || matches!(effect, Effect::ClearUndo(_)) {
+                self.perform(effect);
+            }
         }
     }
 
@@ -68,7 +73,7 @@ impl Driver {
                 board,
                 mode,
             } => {
-                spawn(async move {
+                self.root.write(Some((deck_id, deck_id)), async move {
                     let reply = authed
                         .try_run("import_cards", |c, s| async move {
                             c.import_deck_cards(deck_id, &text, board, mode, &s).await
@@ -84,7 +89,7 @@ impl Driver {
                 board,
                 mode,
             } => {
-                spawn(async move {
+                self.root.write(Some((deck_id, deck_id)), async move {
                     // A link Archidekt can't import shows under the field instead of as a toast.
                     let reply = authed
                         .try_run_field(
@@ -103,7 +108,10 @@ impl Driver {
             Effect::ClearUndo(deck_id) => {
                 let mut undo = stores.undo;
                 undo.write().clear(deck_id);
-                self.on_imported.call(());
+                // Its page may have gone, and then the next visit reads the deck.
+                if self.mounted.get() {
+                    self.on_imported.call(());
+                }
             }
             Effect::Refill(lines) => {
                 text.set(lines);
@@ -137,7 +145,8 @@ impl Driver {
 pub fn ImportDeckDrawer(deck_id: Uuid, open: Signal<bool>, on_imported: Callback<()>) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::Import));
     let driver = Driver {
-        model: use_signal(State::new),
+        root: RootModel::use_new(State::new),
+        mounted: components::use_mounted(),
         open,
         text: use_signal(String::new),
         url: use_signal(String::new),
@@ -150,6 +159,7 @@ pub fn ImportDeckDrawer(deck_id: Uuid, open: Signal<bool>, on_imported: Callback
         on_imported,
         navigator: use_navigator(),
     };
+    use_drop(move || driver.root.leave());
     use_effect(move || {
         if open() {
             driver.dispatch(Action::Open(deck_id));
@@ -161,7 +171,7 @@ pub fn ImportDeckDrawer(deck_id: Uuid, open: Signal<bool>, on_imported: Callback
     rsx! {
         ImportDrawer {
             open,
-            model: driver.model,
+            model: driver.root.model,
             text: driver.text,
             url: driver.url,
             confirm: driver.confirm,
