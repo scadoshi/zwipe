@@ -21,10 +21,11 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use zwipe::domain::tune::adds;
 use zwipe::domain::tune::models::{
-    Audience, CheckedAnswer, CheckedCut, CutsOutcome, Feature, KeyedRun, Limits, Rating,
-    Reservation, RunKey, RunState, RunView, Settings, TokenUsage,
+    Audience, CALL_LIMIT, CheckedAnswer, CheckedCut, CutsOutcome, Feature, KeyedRun, Limits,
+    Rating, Reservation, RunKey, RunState, RunView, Settings, TokenUsage,
 };
 use zwipe::domain::tune::ports::{Checking, Efforts, NoAnswer, TuneRepository};
+use zwipe::domain::tune::pricing::cost_micro_usd;
 use zwipe::domain::tune::services::Service;
 use zwipe::domain::{access, deck};
 use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
@@ -475,6 +476,78 @@ async fn a_run_of_adds_whose_call_breaks_after_a_pick_keeps_that_pick(pool: PgPo
 }
 
 /// A reason no check has a quarrel with, whatever the card.
+/// Waits until `done` says so, for work the run does on its own task.
+async fn until(what: &str, mut done: impl FnMut() -> bool) {
+    let start = std::time::Instant::now();
+    while !done() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "never happened: {what}"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// Moves the clock `by` on, for the calls waiting on it.
+async fn pass_time(by: Duration) {
+    tokio::time::pause();
+    tokio::time::advance(by).await;
+    tokio::time::resume();
+}
+
+/// Each stored run as (status, tokens in, tokens out, cost), oldest first.
+async fn stored_runs(pool: &PgPool) -> Vec<(String, i32, i32, i64)> {
+    sqlx::query_as(
+        "SELECT status, tokens_in, tokens_out, cost_micro_usd FROM tune_runs ORDER BY created_at",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// What a call that hangs has reported: the list's reading, and some of its writing.
+const HUNG: TokenUsage = TokenUsage {
+    tokens_in: 12_000,
+    tokens_out: 800,
+};
+
+#[sqlx::test]
+async fn a_call_for_adds_dropped_at_its_time_limit_costs_what_it_had_reported(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+
+    // The one call hangs before a pick, so the run fails with nothing shown.
+    advisor.push(Scripted::Hangs(HUNG, Vec::new()));
+    let run_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    until("the call is out", || advisor.requests().len() == 1).await;
+    pass_time(CALL_LIMIT).await;
+    let run = ended(&pool, user_id, run_id).await;
+    let notes = notes(&pool, run_id).await;
+    assert_eq!(run.state, RunState::Failed, "{notes}");
+    assert_eq!(run.adds, [], "{notes}");
+    assert_eq!(
+        advisor.requests().len(),
+        1,
+        "nothing else is asked: {notes}"
+    );
+    // The model the service of these tests asks.
+    let cost = cost_micro_usd("claude-haiku-5-5", HUNG);
+    assert_eq!(
+        stored_runs(&pool).await,
+        [("failed".to_owned(), 12_000, 800, cost)],
+        "{notes}"
+    );
+    let used = Postgres::from_pool(pool.clone())
+        .fetch_used(user_id)
+        .await
+        .unwrap();
+    assert_eq!(used.runs_today, 0, "a failed run is given back");
+}
+
 const REASON: &str = "The deck has no fast mana, and this gets its bigger spells out early.";
 
 /// Runs adds on `deck_id` with the model picking `names` in that order, numbered from 201 as
