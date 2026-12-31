@@ -4023,6 +4023,26 @@ html[data-theme-flip]::view-transition-new(root) {
     animation-name: theme-flip;
 }
 
+/* A picked font alone: the old page fades out as the new one fades in. The two add up, over the
+   page's own color, so nothing dims on the way. */
+html[data-font-fade]::view-transition {
+    background: var(--bg-primary);
+}
+
+html[data-font-fade]::view-transition-image-pair(root) {
+    isolation: isolate;
+}
+
+html[data-font-fade]::view-transition-old(root) {
+    animation: theme-ease 0.26s linear reverse both;
+    mix-blend-mode: plus-lighter;
+}
+
+html[data-font-fade]::view-transition-new(root) {
+    animation: theme-ease 0.26s linear both;
+    mix-blend-mode: plus-lighter;
+}
+
 @keyframes theme-ease {
     from {
         opacity: 0;
