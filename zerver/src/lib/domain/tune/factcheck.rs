@@ -96,7 +96,7 @@ const COUNTED_TYPES: [(&str, &str); 5] = [
 ];
 
 /// What may not follow a card type for the words to be about the card's own type.
-const NOT_A_TYPE_CLAIM: [&str; 16] = [
+const NOT_A_TYPE_CLAIM: [&str; 17] = [
     " spell",
     " card",
     " type",
@@ -113,6 +113,7 @@ const NOT_A_TYPE_CLAIM: [&str; 16] = [
     " based",
     " matters",
     " heavy",
+    " tutor",
 ];
 
 /// How far back a claim looks for words that make it about another card.
@@ -508,6 +509,23 @@ fn closes_with(text: &str, suffix: &str) -> bool {
         .is_some_and(|tail| tail.eq_ignore_ascii_case(suffix))
 }
 
+/// Whether `next`, the words after a card type, make it about something other than this card's
+/// own type: "creature-heavy", "artifact and enchantment removal".
+fn is_no_type_claim(next: &str) -> bool {
+    let opens_with_a_type = |text: &str| {
+        TYPE_WORDS.iter().any(|(word, _)| {
+            opens_with(text, word)
+                && !after(text, word.len()).starts_with(|c: char| c.is_alphanumeric())
+        })
+    };
+    next.starts_with('-')
+        || opens_with(next, " land")
+        || NOT_A_TYPE_CLAIM.iter().any(|not| opens_with(next, not))
+        || [" and ", " or "]
+            .iter()
+            .any(|join| opens_with(next, join) && opens_with_a_type(after(next, join.len())))
+}
+
 /// The claims of `reason` for cutting `card` that the deck's `facts` contradict, one for each
 /// rule at most, in the rules' order. `notes` are the card's note lines, and `known` the card
 /// names among the reason's [`named_phrases`] that are real cards.
@@ -893,8 +911,7 @@ pub fn check_reason(
         let (Some(all), Some(kind)) = (found.get(0), found.get(1)) else {
             continue;
         };
-        let next = after(reason, all.end());
-        if NOT_A_TYPE_CLAIM.iter().any(|not| opens_with(next, not)) || opens_with(next, " land") {
+        if is_no_type_claim(after(reason, all.end())) {
             continue;
         }
         let kind = kind.as_str().to_lowercase();
@@ -1603,6 +1620,26 @@ mod tests {
             rules_knowing(&any, "Test Card is slow.", &["Test Card"]),
             NONE
         );
+    }
+
+    #[test]
+    fn a_true_sentence_about_the_deck_or_a_removal_is_no_type_claim() {
+        let spell = card("{2}{G}{G}", 4.0, "Sorcery", "Draw a card.", &[]);
+        for reason in [
+            "In this creature-heavy deck, it sits in your hand.",
+            "This enchantment-based deck wants more than this.",
+            "This artifact and enchantment removal rarely has a target.",
+            "This creature or planeswalker removal rarely has a target.",
+            "This creature tutor finds nothing here.",
+        ] {
+            assert_eq!(rules(&spell, reason), NONE, "{reason}");
+        }
+        for reason in [
+            "This creature is too slow for the deck.",
+            "This creature and artifacts like it do little here.",
+        ] {
+            assert_eq!(rules(&spell, reason), ["type"], "{reason}");
+        }
     }
 
     #[test]
