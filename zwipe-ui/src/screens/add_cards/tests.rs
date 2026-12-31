@@ -2893,3 +2893,59 @@ fn a_move_from_maybe_refused_after_leaving_records_no_undo() {
             .any(|e| matches!(e, Effect::RecordUndo { .. }))
     );
 }
+
+#[test]
+fn a_resumed_pile_drops_a_card_the_deck_took_in_meanwhile() {
+    let mut built = commander_deck(&[]);
+    let quick_added = card("B");
+    let mut state = serving_on(&built, &[card("A"), quick_added.clone(), card("C")]);
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    built.entries = deck(built.deck_profile.clone(), vec![quick_added]).entries;
+    let (back, _) = come_back(&state, &built);
+    assert_eq!(top(&back).as_deref(), Some("C"));
+}
+
+#[test]
+fn a_resumed_pile_the_deck_emptied_searches_again() {
+    let mut built = commander_deck(&[]);
+    let quick_added = card("B");
+    let mut state = serving_on(&built, &[card("A"), quick_added.clone()]);
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    built.entries = deck(built.deck_profile.clone(), vec![quick_added]).entries;
+    let (back, effects) = come_back(&state, &built);
+    assert_eq!(top(&back), None);
+    assert!(effects.contains(&Effect::Rerun), "{effects:?}");
+}
+
+#[test]
+fn a_card_whose_undo_is_still_out_stays_when_the_deck_loads() {
+    let mut built = commander_deck(&[]);
+    let undone = card("A");
+    let parked = serving_on(&built, &[undone.clone(), card("B")]);
+    let mut state = State::remembering(parked.seeded().cloned());
+    let loading = ticket_of(&state.update(Action::Load {
+        deck_id: built.deck_profile.id,
+        filter: Some(parked.filter().clone()),
+        parked: parked.parked().map(Box::new),
+    }));
+    let add = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let _landed = state.update(Action::Added {
+        ticket: add,
+        deck_card: Box::new(serving_deck_card(&undone)),
+    });
+    let claim = ticket_of(&state.update(Action::Undo));
+    let deleting = state.update(Action::Taken {
+        ticket: claim,
+        taken: Some(UndoAction::Added {
+            card_id: undone.scryfall_data.id,
+            card_name: "A".to_owned(),
+        }),
+    });
+    assert!(matches!(deleting.as_slice(), [Effect::UndoAdd { .. }]));
+    built.entries = deck(built.deck_profile.clone(), vec![undone]).entries;
+    let _loaded = state.update(Action::DeckLoaded {
+        ticket: loading,
+        deck: Box::new(built),
+    });
+    assert_eq!(top(&state).as_deref(), Some("A"));
+}

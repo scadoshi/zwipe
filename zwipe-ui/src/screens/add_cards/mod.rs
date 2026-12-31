@@ -1001,6 +1001,29 @@ impl State {
             .retain_swiped(|_, action| !matches!(action, AddAction::Skip));
     }
 
+    /// Takes the cards the deck holds off the rest of the pile, but for one whose add or undo is
+    /// still out: its answer settles it. Returns whether that emptied the pile.
+    fn drop_held(&mut self) -> bool {
+        let Some(deck) = &self.deck else {
+            return false;
+        };
+        let had_card = self.stack.current().is_some();
+        let waiting = &self.waiting;
+        self.stack.retain_ahead(|card| {
+            !deck.holds(card)
+                || waiting.iter().any(|(_, pending)| {
+                    matches!(
+                        pending,
+                        Pending::Add { card: out, .. }
+                            | Pending::ClaimAdd { card: out, .. }
+                            | Pending::UndoAdd { card: out, .. }
+                            if out.scryfall_data.id == card.scryfall_data.id
+                    )
+                })
+        });
+        had_card && self.stack.current().is_none()
+    }
+
     /// Takes in a fetched deck: the first fills the deck context into the filter and serves an empty stack, or starts the stack over when the deck changed under a remembered filter; a refresh reloads the maybeboard.
     fn deck_loaded(&mut self, ticket: Ticket, deck: &Deck) -> Vec<Effect> {
         match self.take(ticket) {
@@ -1033,8 +1056,13 @@ impl State {
                     self.forget_skips();
                 }
                 self.deck = Some(add_deck);
+                let emptied = self.drop_held();
                 let mut effects = vec![Effect::SetFilter(self.filter.clone())];
-                if self.seeding == Seeding::OnReturn || deck_moved || !self.stack.has_served() {
+                if self.seeding == Seeding::OnReturn
+                    || deck_moved
+                    || emptied
+                    || !self.stack.has_served()
+                {
                     effects.push(Effect::Rerun);
                 }
                 effects
