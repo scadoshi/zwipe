@@ -111,9 +111,9 @@ fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
     }])
 }
 
-/// The layouts that print both halves on one face (split, aftermath and adventure cards), whose
-/// details show the halves together as the card does, with no Flip.
-const HALVES_TOGETHER_LAYOUTS: &[&str] = &["split", "adventure"];
+/// The layouts that print both halves on one face (split, aftermath, adventure and prepared cards),
+/// whose details show the halves together as the card does, with no Flip.
+const HALVES_TOGETHER_LAYOUTS: &[&str] = &["split", "adventure", "prepare"];
 
 /// Whether `card` prints its halves on one face, so its details show them together.
 fn halves_together(card: &Card) -> bool {
