@@ -9,10 +9,10 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, MoreMenu, Mounted, OverlayWait, RootModel, ScreenHint, ScreenLoadFailed,
-    ScreenTitle, StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts,
-    use_back_online, use_layer_presence, use_mounted, use_overlay_back_action, use_overlay_wait,
-    use_targets_editor, use_toast,
+    HeldConfirmDialog, LoadFailed, MoreMenu, Mounted, OverlayWait, RootModel, ScreenHint,
+    ScreenLoadFailed, ScreenTitle, StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions,
+    Toasts, use_back_online, use_layer_presence, use_mounted, use_overlay_back_action,
+    use_overlay_wait, use_targets_editor, use_toast,
 };
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
@@ -76,8 +76,8 @@ fn profile_failure_said(shown: bool) -> SaidOnPage {
     }
 }
 
-/// [`profile_failure_said`] for the fetch of the deck's cards beside it: the first load leaves
-/// every failure to the profile's, but a gone deck ([`cards_toast_gone`]). When both refreshes
+/// [`profile_failure_said`] for the fetch of the deck's cards beside it: the page says
+/// every failure of the first load but a gone deck ([`cards_toast_gone`]). When both refreshes
 /// fail their toasts say the same, and the toaster shows one.
 fn cards_failure_said(shown: bool) -> SaidOnPage {
     if shown { |_| false } else { |_| true }
@@ -1023,6 +1023,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // Snapshot the model once per render.
     let state = driver.model.read();
     let failed = state.status() == deck_view::Status::Failed;
+    let deck_failed = state.deck_failed();
     // The head waits for the deck as well as its profile, so its price and warnings chips are
     // there when it first shows and the switch under them never drops a line after.
     let profile = state.profile().filter(|_| !state.deck_loading()).cloned();
@@ -1098,39 +1099,45 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 }
                                 div { class: "content-enter",
                                       style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
-                                // Keyed by deck, so the charts' tabs and the draw odds start over on
-                                // another deck.
-                                components::Remount { id: "{deck_id}",
-                                    DeckStats {
-                                        stats: Some(StatsProfile::from(&deck_profile)),
-                                        targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
-                                        metrics,
-                                        land_target: deck_profile.own_target(TargetKind::Lands).map(i32::from),
-                                        on_edit_targets: move |()| {
-                                            if let Some(held) = driver.model.peek().profile() {
-                                                targets_editor.open(held);
-                                            }
-                                        },
-                                        currency: shown_currency,
-                                        folded,
-                                        describe_tag,
-                                        on_examples: open_examples,
-                                        loading: stats_loading,
-                                    }
-                                }
-                                // Warnings last, as the wide side column has them.
-                                if sections.contains(&Section::Warnings) {
-                                    DeckFold { fold_key: "Warnings", title: "Warnings ({warnings_badge})", folded,
-                                        DeckWarnings {
-                                            warnings: warnings,
-                                            unpriced,
-                                            currency,
-                                            on_open_unpriced: move |id: Uuid| {
-                                                let mut open_on_cards = open_on_cards;
-                                                open_on_cards.set(Some(id));
-                                                driver.navigator.push(route(Destination::DeckCards(deck_id)));
+                                // The head above needs only the profile; all of this is drawn from the
+                                // deck's cards.
+                                if deck_failed {
+                                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                                } else {
+                                    // Keyed by deck, so the charts' tabs and the draw odds start over on
+                                    // another deck.
+                                    components::Remount { id: "{deck_id}",
+                                        DeckStats {
+                                            stats: Some(StatsProfile::from(&deck_profile)),
+                                            targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
+                                            metrics,
+                                            land_target: deck_profile.own_target(TargetKind::Lands).map(i32::from),
+                                            on_edit_targets: move |()| {
+                                                if let Some(held) = driver.model.peek().profile() {
+                                                    targets_editor.open(held);
+                                                }
                                             },
-                                            ondispatch: move |action| driver.dispatch(action),
+                                            currency: shown_currency,
+                                            folded,
+                                            describe_tag,
+                                            on_examples: open_examples,
+                                            loading: stats_loading,
+                                        }
+                                    }
+                                    // Warnings last, as the wide side column has them.
+                                    if sections.contains(&Section::Warnings) {
+                                        DeckFold { fold_key: "Warnings", title: "Warnings ({warnings_badge})", folded,
+                                            DeckWarnings {
+                                                warnings: warnings,
+                                                unpriced,
+                                                currency,
+                                                on_open_unpriced: move |id: Uuid| {
+                                                    let mut open_on_cards = open_on_cards;
+                                                    open_on_cards.set(Some(id));
+                                                    driver.navigator.push(route(Destination::DeckCards(deck_id)));
+                                                },
+                                                ondispatch: move |action| driver.dispatch(action),
+                                            }
                                         }
                                     }
                                 }
@@ -1263,8 +1270,9 @@ mod tests {
     use dioxus::history::{History, MemoryHistory};
     use reqwest::Url;
     use zwipe_core::domain::card::card_finish::CardFinish;
-    use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, Quantity};
+    use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckProfile, Quantity};
     use zwipe_core::domain::user::models::settings::GameColors;
+    use zwipe_core::http::paths;
     use zwipe_ui::hint::HintTopic;
 
     use super::*;
@@ -1573,6 +1581,81 @@ mod tests {
             }
         });
         (url, asked)
+    }
+
+    /// A server that answers `profile` to a read of its deck's profile and a 500 to the rest.
+    fn profile_only_server(profile: &DeckProfile) -> Url {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+        let asked = format!("GET {} ", paths::deck_profile_route(profile.id));
+        let body = serde_json::to_string(profile).unwrap();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { return };
+                let mut head = [0_u8; 4096];
+                let read = stream.read(&mut head).unwrap_or(0);
+                let (status, body) = if head[..read].starts_with(asked.as_bytes()) {
+                    ("200 OK", body.as_str())
+                } else {
+                    ("500 Internal Server Error", "")
+                };
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        url
+    }
+
+    /// QW632: with only the cards refused, the Profile drew as a deck with no cards.
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
+    async fn a_profile_whose_cards_fail_keeps_its_head_and_offers_retry() {
+        let _turn = leave_guard::tests::fresh();
+        let mut profile = deck_profile();
+        profile.card_count = 2;
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(
+            Router::PrivacyPolicy {}.to_string(),
+        ));
+        let mut dom = VirtualDom::new(deck_app);
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        let url = profile_only_server(&profile);
+        let mut client: Signal<ZwipeClient> = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || client.set(ZwipeClient::new(url)));
+        let deck_id = profile.id;
+        dom.in_scope(ScopeId::APP, || {
+            dioxus::router::root_router()
+                .unwrap()
+                .push(Router::ViewDeck {
+                    deck_id,
+                    view: Some(DeckView::Profile),
+                });
+        });
+        let mut html = String::new();
+        for _ in 0..50 {
+            settle(&mut dom);
+            html = dioxus_ssr::render(&dom);
+            if html.contains("deck-profile-column") {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        }
+        let (_, column) = html
+            .split_once("deck-profile-column")
+            .unwrap_or_else(|| panic!("the head is up: {html}"));
+        assert!(column.contains("Test deck"), "{column}");
+        assert!(!column.contains("deck-stat-body"), "bars at 0: {column}");
+        let said = deck_cards::LOAD_FAILED.replace('\'', "&#39;");
+        assert!(
+            column.contains(&format!("<span class=\"load-failed-line\">{said}</span>")),
+            "{column}"
+        );
     }
 
     /// What was left once `action`, pressed on the deck's page, was answered with `status` after

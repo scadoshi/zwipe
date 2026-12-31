@@ -290,6 +290,30 @@ fn a_failed_deck_stops_loading_with_no_stats() {
 }
 
 #[test]
+fn a_failed_deck_beside_a_loaded_profile_says_so_until_retry() {
+    let (mut profile, _) = two_cards("Gone");
+    profile.card_count = 2;
+    let (mut state, profile_ticket, deck_ticket) = loading(&profile);
+    let _ = state.update(Action::ProfileLoaded {
+        ticket: profile_ticket,
+        profile: Box::new(profile),
+    });
+    assert!(!state.deck_failed(), "still out");
+    let _ = state.update(Action::Failed {
+        ticket: deck_ticket,
+    });
+    assert!(state.deck_failed());
+    assert_eq!(state.status(), Status::Loaded, "the head stays");
+    let effects = state.update(Action::Retry);
+    assert!(
+        matches!(effects.as_slice(), [Effect::FetchDeck { .. }]),
+        "{effects:?}"
+    );
+    assert!(!state.deck_failed(), "back on its skeleton");
+    assert!(state.deck_loading());
+}
+
+#[test]
 fn a_late_reply_is_ignored() {
     let (profile, built) = two_cards("Elves");
     let (mut state, old_profile, old_deck) = loading(&profile);

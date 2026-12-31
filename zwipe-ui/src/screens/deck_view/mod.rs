@@ -1195,6 +1195,12 @@ impl State {
         matches!(self.deck.value, Fetched::Loading)
     }
 
+    /// Whether the full deck failed to load with none held, so what is drawn from its cards can't show until [`Action::Retry`] fetches it.
+    #[must_use]
+    pub fn deck_failed(&self) -> bool {
+        matches!(self.deck.value, Fetched::Failed)
+    }
+
     /// The deck's metrics, present once the deck has a mainboard or command-zone card.
     #[must_use]
     pub fn metrics(&self) -> Option<&DeckMetrics> {
