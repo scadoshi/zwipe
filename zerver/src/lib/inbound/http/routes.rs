@@ -614,6 +614,13 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                         .route(
                             "/{deck_id}/tune/cuts",
                             post(tune::create_tune_cuts).layer(
+                                GovernorLayer::new(Arc::clone(&tune_run_config))
+                                    .error_handler(unauthorized_on_missing_key),
+                            ),
+                        )
+                        .route(
+                            "/{deck_id}/tune/adds",
+                            post(tune::create_tune_adds).layer(
                                 GovernorLayer::new(tune_run_config)
                                     .error_handler(unauthorized_on_missing_key),
                             ),

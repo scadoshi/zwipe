@@ -1,4 +1,4 @@
-//! Tune handlers: its status, a deck's cuts, and what the player did with each.
+//! Tune handlers: its status, a deck's cuts and adds, and what the player did with each.
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -44,7 +44,7 @@ impl From<TuneStatus> for HttpTuneStatus {
 }
 
 /// `cuts` as a client reads them, each marked when its card is among `rated`, with the verdict
-/// it was rated with.
+/// it was rated with. A run's adds are read the same way.
 fn cuts_with_ratings(cuts: Vec<CheckedCut>, rated: &[RatedCut]) -> Vec<HttpTuneCut> {
     let shown = cuts.into_iter().map(|cut| {
         let rating = rated
@@ -115,6 +115,7 @@ impl From<RunReport> for HttpTuneRun {
             to_check: run.progress.to_check,
             started_at: run.started_at,
             cuts: cuts_with_ratings(run.cuts, &rated),
+            adds: cuts_with_ratings(run.adds, &rated),
             runs_left,
             failure: run.failure.map(|failure| match failure {
                 Failure::ProviderDown => TuneFailure::ProviderDown,
@@ -158,6 +159,28 @@ pub async fn create_tune_cuts(
     state
         .tune_service
         .cuts(user.id, deck_id)
+        .await
+        .map_err(ApiError::from)
+        .map(|outcome| (StatusCode::OK, Json(outcome.into())))
+}
+
+/// Starts finding the cards the authenticated user's deck is missing and answers at once with
+/// the id of the run to read: the finished run when the deck hasn't changed, else the run now
+/// at work. Answers 200 with an outcome of its own when nothing ran: no runs left today, paused
+/// for the month, down while the AI provider refuses calls, or Tune off, which is also the
+/// answer for an account Tune isn't open to.
+///
+/// # Errors
+///
+/// Returns 404 when the deck is missing or isn't the caller's, and 500 on a database failure.
+pub async fn create_tune_adds(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+    Path(deck_id): Path<Uuid>,
+) -> Result<(StatusCode, Json<HttpTuneCuts>), ApiError> {
+    state
+        .tune_service
+        .adds(user.id, deck_id)
         .await
         .map_err(ApiError::from)
         .map(|outcome| (StatusCode::OK, Json(outcome.into())))

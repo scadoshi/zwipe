@@ -37,8 +37,9 @@ impl Endpoint for CreateTuneCuts {
 }
 
 /// Asks for the cards the deck is missing, and is answered at once like [`CreateTuneCuts`]: the
-/// reply has the same shape, and its `cuts` are the cards to add, each with its reason. A new
-/// run uses one of the day's runs, which Cuts and Adds share.
+/// reply has the same shape, and names the run to read, finished or at work, whose `adds` are
+/// the cards to add, each with its reason. A new run uses one of the day's runs, which Cuts
+/// and Adds share.
 #[derive(Debug)]
 pub struct CreateTuneAdds(pub Uuid);
 impl Endpoint for CreateTuneAdds {

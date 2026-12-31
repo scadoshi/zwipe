@@ -191,6 +191,11 @@ pub struct HttpTuneRun {
     /// The cuts that have passed so far, in the order they passed, five at most. A cut never
     /// leaves the list or moves in it.
     pub cuts: Vec<HttpTuneCut>,
+    /// The cards a run of adds says the deck is missing, in the order shown, five at most,
+    /// each read as a cut is: the card, why, and how the account rated it. A card never leaves
+    /// the list or moves in it. Left out when there are none, as in every run of cuts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adds: Vec<HttpTuneCut>,
     /// Fresh runs the account has left today.
     pub runs_left: u32,
     /// Why the run failed, when it failed for a reason the player is told apart from any
@@ -372,6 +377,62 @@ mod tests {
     }
 
     #[test]
+    fn a_run_with_no_adds_is_the_bytes_it_was_before_adds_and_reads_them_when_sent() {
+        let cut = HttpTuneCut {
+            scryfall_data_id: Uuid::nil(),
+            reason: "It does little here.".to_owned(),
+            charts: Vec::new(),
+            rated: false,
+            verdict: None,
+        };
+        let run = HttpTuneRun {
+            state: TuneRunState::Done,
+            stage: TuneStage::Checking,
+            candidates: 7,
+            checked: 6,
+            to_check: 6,
+            started_at: "2026-12-28T10:00:00Z".parse().unwrap(),
+            cuts: vec![cut.clone()],
+            adds: Vec::new(),
+            runs_left: 2,
+            failure: None,
+        };
+        let before = concat!(
+            r#"{"state":"done","stage":"checking","candidates":7,"checked":6,"to_check":6,"#,
+            r#""started_at":"2026-12-28T10:00:00Z","cuts":[{"scryfall_data_id":"#,
+            r#""00000000-0000-0000-0000-000000000000","reason":"It does little here.","#,
+            r#""charts":[]}],"runs_left":2}"#,
+        );
+        assert_eq!(serde_json::to_string(&run).unwrap(), before);
+        assert_eq!(serde_json::from_str::<HttpTuneRun>(before).unwrap(), run);
+
+        let with_adds = HttpTuneRun {
+            cuts: Vec::new(),
+            adds: vec![HttpTuneCut {
+                rated: true,
+                verdict: Some(TuneVerdict::Up),
+                ..cut
+            }],
+            ..run
+        };
+        let wire = serde_json::to_value(&with_adds).unwrap();
+        assert_eq!(
+            wire["adds"],
+            json!([{
+                "scryfall_data_id": "00000000-0000-0000-0000-000000000000",
+                "reason": "It does little here.",
+                "charts": [],
+                "rated": true,
+                "verdict": "up",
+            }])
+        );
+        assert_eq!(
+            serde_json::from_value::<HttpTuneRun>(wire).unwrap(),
+            with_adds
+        );
+    }
+
+    #[test]
     fn a_run_names_its_state_and_stage_in_snake_case() {
         let run = HttpTuneRun {
             state: TuneRunState::Running,
@@ -381,6 +442,7 @@ mod tests {
             to_check: 6,
             started_at: "2026-12-28T10:00:00Z".parse().unwrap(),
             cuts: Vec::new(),
+            adds: Vec::new(),
             runs_left: 2,
             failure: None,
         };
