@@ -804,3 +804,77 @@ fn a_run_of_adds_never_deals_the_runs_cuts() {
     assert_eq!(effects, [], "no cut's card is fetched");
     assert_eq!(state.view(), View::NoAdds);
 }
+
+/// The names of the end screen's rows, with each row's copies.
+fn listed(state: &State) -> Vec<(String, i32)> {
+    let rows = state.added_rows().into_iter();
+    rows.filter_map(|row| match row {
+        CutRow::Card { card, copies } => Some((card.scryfall_data.name.clone(), copies)),
+        CutRow::Loading(_) => None,
+    })
+    .collect()
+}
+
+#[test]
+fn the_hint_has_the_swipes_the_reason_and_where_the_reasons_come_from() {
+    let hint = adds_hint();
+    assert_eq!(hint.title, "Adds");
+    let text = |text: &str| Span::Text(text.to_owned());
+    let emph = |text: &str, role| Span::Emph {
+        text: text.to_owned(),
+        role,
+    };
+    assert_eq!(
+        hint.blocks,
+        [
+            Block::Line(vec![
+                text("Swipe "),
+                emph("right", Role::Success),
+                text(" to add the card, "),
+                emph("left", Role::Plain),
+                text(" to skip it and "),
+                emph("down", Role::Plain),
+                text(" to undo."),
+            ]),
+            Block::Line(vec![text("Press the reason to read all of it.")]),
+            Block::Line(vec![text(
+                "The reasons are written by AI from the deck's cards, which are sent to Anthropic."
+            )]),
+        ]
+    );
+}
+
+#[test]
+fn the_end_lists_the_cards_added_in_order_less_an_add_undone() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let mut state = with_adds(&built, &suggested);
+    assert_eq!(listed(&state), [], "nothing added yet");
+
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Add));
+    assert_eq!(
+        listed(&state),
+        [("Bat".to_owned(), 1), ("Cat".to_owned(), 1)]
+    );
+
+    drop(state.update(Action::Undo));
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
+}
+
+#[test]
+fn a_card_passed_is_not_listed_at_the_end() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let mut state = with_adds(&built, &suggested);
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Add));
+    assert_eq!(
+        state.view(),
+        View::End {
+            added: 1,
+            full: None
+        }
+    );
+    assert_eq!(listed(&state), [("Cat".to_owned(), 1)]);
+}

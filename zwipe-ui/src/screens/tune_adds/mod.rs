@@ -28,7 +28,9 @@ use zwipe_core::http::contracts::tune::{
 };
 
 use crate::generation::Ticket;
+use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::add_cards;
+use crate::screens::tune_cuts::CutRow;
 use crate::screens::tune_cuts::feedback::{Attempt, Sent};
 pub use crate::screens::tune_cuts::{BACK, DONE, RETRY, RUN_NOT_USED};
 use crate::screens::tune_run::{self, List, Phase, Run};
@@ -58,6 +60,39 @@ pub const ADD: &str = "Add";
 
 /// The left swipe's label.
 pub const SKIP: &str = "Skip";
+
+/// The `?` beside the Adds title: the swipes, and where the suggestions come from.
+#[must_use]
+pub fn adds_hint() -> HintContent {
+    let swipe = |text: &str, role| Span::Emph {
+        text: text.to_owned(),
+        role,
+    };
+    let plain = |text: &str| Span::Text(text.to_owned());
+    HintContent {
+        title: TITLE.to_owned(),
+        blocks: vec![
+            Block::Line(vec![
+                plain("Swipe "),
+                swipe("right", Role::Success),
+                plain(" to add the card, "),
+                swipe("left", Role::Plain),
+                plain(" to skip it and "),
+                swipe("down", Role::Plain),
+                plain(" to undo."),
+            ]),
+            line("Press the reason to read all of it."),
+            line(
+                "The reasons are written by AI from the deck's cards, which are sent to Anthropic.",
+            ),
+        ],
+    }
+}
+
+/// A line of plain text.
+fn line(text: &str) -> Block {
+    Block::Line(vec![Span::Text(text.to_owned())])
+}
 
 /// The end screen's heading: "1 card added", "3 cards added", or [`NOTHING_ADDED`].
 #[must_use]
@@ -663,6 +698,22 @@ impl State {
         decisions
             .filter(|(_, said)| *said == TuneAction::Add)
             .count()
+    }
+
+    /// The end screen's list: the cards added on this visit, in the order they were added, as
+    /// many as [`View::End`] counts. An add undone is not in it. Each row is one copy, since
+    /// a card the deck holds is never offered.
+    #[must_use]
+    pub fn added_rows(&self) -> Vec<CutRow> {
+        let decisions = self.decisions.iter();
+        let added = decisions.filter(|(_, said)| *said == TuneAction::Add);
+        let cards = added.filter_map(|(id, _)| self.card(*id));
+        cards
+            .map(|card| CutRow::Card {
+                card: Box::new(card.clone()),
+                copies: 1,
+            })
+            .collect()
     }
 
     /// [`full_deck`] with the deck's own count and size, when the deck is at its format's size.
