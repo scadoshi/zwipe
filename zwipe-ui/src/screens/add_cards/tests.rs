@@ -3057,3 +3057,270 @@ fn an_add_undone_twice_before_the_answer_is_not_counted() {
     assert_eq!(top(&state).as_deref(), Some("A"));
     assert_eq!(state.fill(), without);
 }
+
+/// The names `state` would deal from the top, read by passing each card.
+fn names_ahead(state: &State) -> Vec<String> {
+    let mut walked = state.clone();
+    let mut names = Vec::new();
+    while let Some(name) = top(&walked) {
+        names.push(name);
+        drop(walked.update(Action::Swipe(Direction::Left)));
+    }
+    names
+}
+
+/// A state dealt `names` for a commander deck that has landed, with the deck's ID.
+fn dealt(names: &[&str]) -> (State, Uuid) {
+    dealt_cards(names.iter().map(|n| card(n)).collect())
+}
+
+/// [`dealt`] with the cards themselves.
+fn dealt_cards(cards: Vec<Card>) -> (State, Uuid) {
+    let built = commander_deck(&[]);
+    let deck_id = built.deck_profile.id;
+    let mut state = State::new();
+    let effects = state.update(Action::Deal { deck_id, cards });
+    let ticket = ticket_of(&effects);
+    let landed = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    assert_eq!(landed, NOTHING);
+    (state, deck_id)
+}
+
+/// Whether `effects` asks for a search, a page or a skip, or records the pile's end.
+fn asks_the_search(effects: &[Effect]) -> bool {
+    effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::Search { .. }
+                | Effect::LoadMore { .. }
+                | Effect::SkipCard { .. }
+                | Effect::UnskipCard { .. }
+                | Effect::PileEnd { .. }
+                | Effect::Rerun
+                | Effect::SetFilter(_)
+        )
+    })
+}
+
+#[test]
+fn dealing_five_cards_asks_for_no_search() {
+    let built = commander_deck(&[]);
+    let deck_id = built.deck_profile.id;
+    let mut state = State::new();
+    let effects = state.update(Action::Deal {
+        deck_id,
+        cards: ["A", "B", "C", "D", "E"].iter().map(|n| card(n)).collect(),
+    });
+    let [
+        Effect::FetchDeck {
+            ticket,
+            deck_id: fetched,
+        },
+    ] = effects.as_slice()
+    else {
+        panic!("{effects:?}");
+    };
+    assert_eq!(*fetched, deck_id);
+    assert!(state.is_dealt());
+    assert!(matches!(state.pile(), Pile::Cards));
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    let landed = state.update(Action::DeckLoaded {
+        ticket: *ticket,
+        deck: Box::new(built),
+    });
+    assert_eq!(landed, NOTHING, "the deck asks for no filter and no search");
+    let filter = state.filter().clone();
+    assert_eq!(state.update(Action::Filter(filter)), NOTHING);
+    assert_eq!(state.update(Action::Refresh), NOTHING);
+    assert_eq!(state.update(Action::ToggleSynergy), NOTHING);
+    let picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    assert_eq!(picked, NOTHING);
+    assert_eq!(state.source(), Source::Search);
+    assert!(!state.shows_synergy(), "a commander deck shows no Synergy");
+    assert_eq!(names_ahead(&state), ["A", "B", "C", "D", "E"]);
+    assert!(state.parked().is_none());
+}
+
+#[test]
+fn a_right_swipe_on_a_dealt_pile_adds_the_card() {
+    let (mut state, deck_id) = dealt(&["A", "B", "C", "D", "E"]);
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let Some(Effect::AddCard {
+        card,
+        board,
+        deck_id: added_to,
+        ..
+    }) = effects.first()
+    else {
+        panic!("{effects:?}");
+    };
+    assert_eq!(card.scryfall_data.name, "A");
+    assert_eq!(*board, Board::Deck);
+    assert_eq!(*added_to, deck_id);
+    assert_eq!(
+        toasts(&effects)[0],
+        Toast::quick(ToastKind::Success, ADDED_TO_DECK)
+    );
+    assert!(!asks_the_search(&effects), "{effects:?}");
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    assert_eq!(state.swipes(), 1);
+    let last = state
+        .last_swipe()
+        .map(|(c, a)| (c.scryfall_data.name.clone(), a));
+    assert_eq!(last, Some(("A".to_owned(), AddAction::Add)));
+    // Undone while it is out, the add is taken back as Search takes one back.
+    let undone = state.update(Action::Undo);
+    assert!(matches!(
+        undone.first(),
+        Some(Effect::Enter {
+            pile: Source::Search,
+            from: Direction::Right
+        })
+    ));
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    assert_eq!(state.swipes(), 0);
+    assert_eq!(state.last_swipe(), None);
+}
+
+#[test]
+fn a_landed_add_on_a_dealt_pile_records_its_undo_and_claims_it_back() {
+    let (mut state, _) = dealt(&["A", "B"]);
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let Some(Effect::AddCard { card, .. }) = effects.first() else {
+        panic!("{effects:?}");
+    };
+    let card_id = card.scryfall_data.id;
+    let deck_card = Box::new(serving_deck_card(card));
+    let ticket = ticket_of(&effects);
+    let landed = state.update(Action::Added { ticket, deck_card });
+    assert!(
+        matches!(landed.as_slice(), [Effect::RecordUndo { .. }]),
+        "{landed:?}"
+    );
+    let undone = state.update(Action::Undo);
+    assert!(
+        undone.iter().any(|e| matches!(
+            e,
+            Effect::TakeUndo { claim: UndoClaim::Added { card_id: claimed }, .. }
+                if *claimed == card_id
+        )),
+        "{undone:?}"
+    );
+}
+
+#[test]
+fn a_left_swipe_on_a_dealt_pile_writes_no_skip_and_its_undo_no_unskip() {
+    let (mut state, _) = dealt(&["A", "B", "C", "D", "E"]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    assert_eq!(effects, [confirm(ToastKind::Info, SKIPPED)]);
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    assert_eq!(state.swipes(), 1);
+    let last = state
+        .last_swipe()
+        .map(|(c, a)| (c.scryfall_data.name.clone(), a));
+    assert_eq!(last, Some(("A".to_owned(), AddAction::Skip)));
+    assert!(state.can_undo());
+    let undone = state.update(Action::Undo);
+    assert_eq!(
+        undone,
+        [
+            Effect::Enter {
+                pile: Source::Search,
+                from: Direction::Left
+            },
+            confirm(ToastKind::Info, UNDID_SKIP)
+        ]
+    );
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    assert_eq!(state.swipes(), 0);
+}
+
+#[test]
+fn dealing_a_longer_list_keeps_the_top_card_and_appends() {
+    let held = vec![card("A"), card("B"), card("C")];
+    let (mut state, deck_id) = dealt_cards(held.clone());
+    drop(state.update(Action::Swipe(Direction::Left)));
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    // The longer list names the old cards in another order: the ones dealt already stay put.
+    let mut longer = vec![card("D"), card("E")];
+    longer.extend(held.iter().rev().cloned());
+    longer.push(card("F"));
+    let effects = state.update(Action::Deal {
+        deck_id,
+        cards: longer,
+    });
+    assert_eq!(effects, NOTHING);
+    assert_eq!(names_ahead(&state), ["B", "C", "D", "E", "F"]);
+    assert_eq!(state.swipes(), 1, "the passed card stays passed");
+    // An unswiped card the list no longer names leaves; the swiped one stays for undo.
+    let shorter: Vec<Card> = held.iter().skip(1).take(1).cloned().collect();
+    assert_eq!(
+        state.update(Action::Deal {
+            deck_id,
+            cards: shorter,
+        }),
+        NOTHING
+    );
+    assert_eq!(names_ahead(&state), ["B"]);
+    drop(state.update(Action::Undo));
+    assert_eq!(top(&state).as_deref(), Some("A"));
+}
+
+#[test]
+fn an_up_swipe_on_a_dealt_pile_does_nothing() {
+    let (mut state, _) = dealt(&["A", "B"]);
+    assert!(!state.takes_up());
+    assert_eq!(state.update(Action::Swipe(Direction::Up)), NOTHING);
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    assert_eq!(state.swipes(), 0);
+    assert!(!state.can_undo());
+}
+
+#[test]
+fn the_end_of_a_dealt_list_loads_no_more() {
+    let (mut state, _) = dealt(&["A", "B", "C", "D", "E"]);
+    for side in [
+        Direction::Left,
+        Direction::Right,
+        Direction::Left,
+        Direction::Right,
+        Direction::Left,
+    ] {
+        let effects = state.update(Action::Swipe(side));
+        assert!(!asks_the_search(&effects), "{effects:?}");
+    }
+    assert!(matches!(state.pile(), Pile::End));
+    assert_eq!(state.current(), None);
+    assert_eq!(state.swipes(), 5);
+    assert_eq!(state.update(Action::Swipe(Direction::Left)), NOTHING);
+    assert_eq!(state.update(Action::Swipe(Direction::Right)), NOTHING);
+    assert_eq!(state.update(Action::Retry), NOTHING);
+    assert_eq!(state.load_failure(), None);
+    let undone = state.update(Action::Undo);
+    assert!(!asks_the_search(&undone), "{undone:?}");
+    assert_eq!(top(&state).as_deref(), Some("E"));
+}
+
+#[test]
+fn a_load_after_a_deal_searches_again() {
+    let (mut state, deck_id) = dealt(&["A"]);
+    let effects = state.update(Action::Load {
+        deck_id,
+        filter: None,
+        parked: None,
+    });
+    assert!(!state.is_dealt());
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::FetchDeck { .. })),
+        "{effects:?}"
+    );
+    assert!(state.takes_up());
+}

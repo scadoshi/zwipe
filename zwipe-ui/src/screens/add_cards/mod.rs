@@ -2,6 +2,8 @@
 //!
 //! Two sources feed the pile. Search serves the deck-aware card search a page at a time: right adds the card, left skips it for a week, up sends it to the maybeboard, and down undoes the last swipe. Maybeboard cycles through the deck's maybeboard: right moves the card to the deck and left cycles past it. Synergy narrows Search to the commander's pool. Each source keeps its own card filter.
 //!
+//! A holder with its own short list deals it with [`Action::Deal`] in place of [`Action::Load`]. The pile is then that list and nothing else: no search, no next page, no source and no Synergy. Right still adds the card, left passes it and writes no skip, and up does nothing.
+//!
 //! The model holds both stacks and their cursors, the deck as Add sees it, paging, the land and budget crossings, adds still in flight, and every toast but a request's failure. The card filter is the client's: the shared filter sheet edits it, and the client hands it in with [`Action::Filter`] when it is applied. The undo log the deck cards view walks also belongs to the client, so the model asks for an entry back with [`Effect::TakeUndo`] and records one with [`Effect::RecordUndo`]. Gestures, the card's exit and entrance motion, image loading, the filter sheet, the details and printings sheets stay in the client.
 
 #[cfg(test)]
@@ -277,6 +279,15 @@ pub enum Action {
         filter: Option<CardQueryBuilder>,
         /// The stack parked for this deck, if any.
         parked: Option<Box<ParkedStack>>,
+    },
+    /// Deals the pile exactly `cards`, in order, for `deck_id`, in place of a search. The first deal for a deck starts the visit and fetches the deck, offering no hint; a later one asks the client for nothing. Dealing again keeps every swiped card and the cards still ahead that `cards` names where they are, takes out the unswiped ones it no longer names, and puts the new ones after them. A printing shows once.
+    ///
+    /// Until the next [`Action::Load`], right adds the card as it does on Search, left passes it and its undo brings it back with no [`Effect::SkipCard`] or [`Effect::UnskipCard`], up does nothing, the last card is the pile's end, and [`Action::Filter`], [`Action::PickSource`], [`Action::ToggleSynergy`] and [`Action::Refresh`] do nothing.
+    Deal {
+        /// The deck being built.
+        deck_id: Uuid,
+        /// The cards to swipe, in the order they show.
+        cards: Vec<Card>,
     },
     /// The deck arrived for the [`Effect::FetchDeck`] or [`Effect::RefreshMaybeboard`] holding `ticket`.
     DeckLoaded {
@@ -740,6 +751,16 @@ enum Seeding {
     OnReturn,
 }
 
+/// What fills the Search pile.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+enum Feed {
+    /// The deck's card search, a page at a time.
+    #[default]
+    Search,
+    /// The list [`Action::Deal`] handed in.
+    Dealt,
+}
+
 /// The loads that failed, which [`Action::Retry`] sends again.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct Failed {
@@ -759,6 +780,7 @@ pub struct State {
     deck_id: Option<Uuid>,
     /// The deck once its first fetch lands.
     deck: Option<AddDeck>,
+    feed: Feed,
     source: Source,
     /// The live source's filter, as the client last handed it in or the model last set it.
     filter: CardQueryBuilder,
@@ -866,6 +888,16 @@ impl State {
                 filter,
                 parked,
             } => self.load(deck_id, filter, parked),
+            Action::Deal { deck_id, cards } => self.deal(deck_id, cards),
+            // A dealt pile has no search to start over, no other source and no Synergy.
+            Action::Filter(_)
+            | Action::PickSource { .. }
+            | Action::ToggleSynergy
+            | Action::Refresh
+                if self.feed == Feed::Dealt =>
+            {
+                Vec::new()
+            }
             Action::DeckLoaded { ticket, deck } => self.deck_loaded(ticket, &deck),
             Action::Searched { ticket, page } => self.searched(ticket, page),
             Action::Added { ticket, deck_card } => self.added(ticket, *deck_card),
@@ -991,6 +1023,42 @@ impl State {
         effects
     }
 
+    /// Deals `cards` as the whole pile, starting a dealt visit for `deck_id` when this is not one already. The generation stays, so replies from an earlier visit stay stale.
+    fn deal(&mut self, deck_id: Uuid, cards: Vec<Card>) -> Vec<Effect> {
+        let mut effects = Vec::new();
+        if self.feed != Feed::Dealt || self.deck_id != Some(deck_id) {
+            let same_deck = self.deck_id.is_none_or(|id| id == deck_id);
+            let (waiting, in_flight) = self
+                .left_out
+                .take()
+                .filter(|_| same_deck)
+                .unwrap_or_default();
+            *self = Self {
+                deck_id: Some(deck_id),
+                feed: Feed::Dealt,
+                hint: self.hint,
+                generation: self.generation,
+                waiting,
+                in_flight,
+                ..Self::default()
+            };
+            let ticket = self.wait(Pending::Deck);
+            effects.push(Effect::FetchDeck { ticket, deck_id });
+        }
+        let listed: HashSet<Uuid> = cards.iter().map(|card| card.scryfall_data.id).collect();
+        self.stack
+            .retain_ahead(|card| listed.contains(&card.scryfall_data.id));
+        let mut held: HashSet<Uuid> = (self.stack.cards().iter())
+            .map(|card| card.scryfall_data.id)
+            .collect();
+        let new: Vec<Card> = cards
+            .into_iter()
+            .filter(|card| held.insert(card.scryfall_data.id))
+            .collect();
+        self.stack.append(new);
+        effects
+    }
+
     /// Fills `deck`'s context into the Search filter. Returns whether that moved a remembered filter off what the deck was when it was remembered.
     fn seed_search(&mut self, deck: &AddDeck) -> bool {
         let Some(last) = &self.seeded else {
@@ -1036,6 +1104,12 @@ impl State {
     /// Takes in a fetched deck: the first fills the deck context into the filter and serves an empty stack, or starts the stack over when the deck changed under a remembered filter; a refresh reloads the maybeboard.
     fn deck_loaded(&mut self, ticket: Ticket, deck: &Deck) -> Vec<Effect> {
         match self.take(ticket) {
+            // A dealt pile is its list whatever the deck holds: no filter is seeded and no swipe is dropped.
+            Some(Pending::Deck) if self.feed == Feed::Dealt => {
+                self.failed.deck = false;
+                self.deck = Some(AddDeck::from_deck(deck));
+                Vec::new()
+            }
             Some(Pending::Deck) => {
                 self.failed.deck = false;
                 let add_deck = AddDeck::from_deck(deck);
@@ -1673,6 +1747,14 @@ impl State {
 
     /// Commits the top card's exit to `side`.
     fn swipe(&mut self, side: Direction) -> Vec<Effect> {
+        if self.feed == Feed::Dealt {
+            return match side {
+                Direction::Left => self.pass(),
+                Direction::Right => self.add(Board::Deck),
+                // A dealt pile takes no up swipe (see [`State::takes_up`]).
+                Direction::Up => Vec::new(),
+            };
+        }
         match (self.source, side) {
             (Source::Search, Direction::Left) => self.skip(),
             (Source::Search, Direction::Right) => self.add(Board::Deck),
@@ -1712,6 +1794,17 @@ impl State {
         }
         self.stack.record(AddAction::Skip);
         effects.push(confirm(ToastKind::Info, SKIPPED));
+        effects.extend(self.advance());
+        effects
+    }
+
+    /// Moves past the dealt card on top, writing no skip to the deck.
+    fn pass(&mut self) -> Vec<Effect> {
+        if self.stack.current().is_none() {
+            return Vec::new();
+        }
+        self.stack.record(AddAction::Skip);
+        let mut effects = vec![confirm(ToastKind::Info, SKIPPED)];
         effects.extend(self.advance());
         effects
     }
@@ -1806,7 +1899,8 @@ impl State {
     /// Moves the Search cursor past the committed card, warning near the cap or fetching the next page.
     fn advance(&mut self) -> Vec<Effect> {
         let total = self.stack.len();
-        if !self.stack.advance() {
+        // A dealt pile ends at its last card: there is no page to fetch and no cap to near.
+        if !self.stack.advance() || self.feed == Feed::Dealt {
             return Vec::new();
         }
         let mut effects = Vec::new();
@@ -1932,7 +2026,10 @@ impl State {
         }];
         let board = match action {
             AddAction::Skip => {
-                if let Some(oracle_id) = card.scryfall_data.oracle_id {
+                // A pass on a dealt pile wrote no skip to take back.
+                if self.feed != Feed::Dealt
+                    && let Some(oracle_id) = card.scryfall_data.oracle_id
+                {
                     effects.push(Effect::UnskipCard { deck_id, oracle_id });
                 }
                 effects.push(confirm(ToastKind::Info, UNDID_SKIP));
@@ -2261,7 +2358,9 @@ impl State {
     /// Whether the Synergy chip shows: on Search, for a deck with a commander.
     #[must_use]
     pub fn shows_synergy(&self) -> bool {
-        self.source == Source::Search && self.deck.as_ref().is_some_and(|d| d.has_commander)
+        self.source == Source::Search
+            && self.feed == Feed::Search
+            && self.deck.as_ref().is_some_and(|d| d.has_commander)
     }
 
     /// Whether the Filter key shows its dot for the client's `filter`. Deck context, synergy and the automatic land exclusion don't count on Search; Maybeboard starts blank, so all of it counts.
@@ -2354,6 +2453,15 @@ impl State {
     pub fn pile(&self) -> Pile {
         match self.source {
             Source::Search if self.revealing.is_some() => Pile::Loading,
+            Source::Search if self.feed == Feed::Dealt => {
+                if self.stack.current().is_some() {
+                    Pile::Cards
+                } else if self.stack.is_empty() {
+                    Pile::Empty
+                } else {
+                    Pile::End
+                }
+            }
             Source::Search if self.stack.current().is_some() => Pile::Cards,
             Source::Search if self.stack.has_served() => {
                 if self.run.loading_more {
@@ -2402,7 +2510,30 @@ impl State {
     /// sends the card to the maybeboard; the maybeboard pile's cards are there already.
     #[must_use]
     pub fn takes_up(&self) -> bool {
-        self.source == Source::Search
+        self.source == Source::Search && self.feed == Feed::Search
+    }
+
+    /// Whether the pile is a list [`Action::Deal`] handed in, which draws no source row and no Synergy chip.
+    #[must_use]
+    pub fn is_dealt(&self) -> bool {
+        self.feed == Feed::Dealt
+    }
+
+    /// How many swipes on the live pile stand: each swipe adds one and each undo, or a refused add coming back, takes one away. A holder that deals the pile counts its decided cards with it.
+    #[must_use]
+    pub fn swipes(&self) -> usize {
+        match self.source {
+            Source::Search => self.stack.history().len(),
+            Source::Maybeboard => self.maybeboard.history().len(),
+        }
+    }
+
+    /// The Search pile's newest standing swipe and its card, which the next [`Action::Undo`] takes back: [`AddAction::Add`] for a card added, [`AddAction::Skip`] for one skipped or, on a dealt pile, passed.
+    #[must_use]
+    pub fn last_swipe(&self) -> Option<(&Card, AddAction)> {
+        let action = self.stack.history().last().copied()?;
+        let at = self.stack.index().checked_sub(1)?;
+        Some((self.stack.cards().get(at)?, action))
     }
 
     /// Whether the live pile has a swipe to undo, which lights the dock's Undo.
