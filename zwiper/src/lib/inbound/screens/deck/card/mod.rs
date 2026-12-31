@@ -4,6 +4,8 @@
 
 /// Add cards to deck screen.
 pub mod add;
+/// Tune's Adds screen.
+pub mod adds;
 /// Extracted components for card screens.
 pub(crate) mod components;
 /// Tune's Cuts screen.

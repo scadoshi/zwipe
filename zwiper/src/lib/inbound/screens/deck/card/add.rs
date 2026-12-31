@@ -592,7 +592,7 @@ fn scope(source: Source) -> FilterScope {
 }
 
 /// The app's swipe direction for a side the model names.
-fn direction(side: stack::Direction) -> Direction {
+pub(super) fn direction(side: stack::Direction) -> Direction {
     match side {
         stack::Direction::Left => Direction::Left,
         stack::Direction::Right => Direction::Right,
@@ -611,7 +611,7 @@ fn side(direction: Direction) -> Option<stack::Direction> {
 }
 
 /// Whether `action` is the undo log entry `claim` takes back.
-fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
+pub(super) fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
     match (claim, action) {
         (UndoClaim::Added { card_id }, UndoAction::Added { card_id: added, .. }) => {
             *added == card_id

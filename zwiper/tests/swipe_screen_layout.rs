@@ -3,7 +3,7 @@
 //! `SwipeScreenBody`, so no screen can size or place its card on its own.
 
 /// Every app source that draws a swipe stack on a screen.
-const SWIPE_SCREENS: [(&str, &str); 6] = [
+const SWIPE_SCREENS: [(&str, &str); 7] = [
     (
         "Add",
         include_str!("../src/lib/inbound/screens/deck/card/add.rs"),
@@ -15,6 +15,10 @@ const SWIPE_SCREENS: [(&str, &str); 6] = [
     (
         "Cuts",
         include_str!("../src/lib/inbound/screens/deck/card/cuts.rs"),
+    ),
+    (
+        "Adds",
+        include_str!("../src/lib/inbound/screens/deck/card/adds.rs"),
     ),
     (
         "set and search swipe",

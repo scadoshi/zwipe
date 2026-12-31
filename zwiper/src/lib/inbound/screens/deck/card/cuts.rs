@@ -44,6 +44,7 @@ use crate::inbound::components::interactions::swipe::{SwipeDownArea, SwipeStack}
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, screen};
+use crate::inbound::router::Router;
 use crate::outbound::timer;
 
 /// Pixels a swipe travels to commit.
@@ -359,8 +360,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                 rows: cut_rows,
                 slots: open_slots,
                 currency,
-                // Adds has no screen yet, so its button waits for one.
-                on_adds: Kind::Adds.is_built().then(|| EventHandler::new(|()| {})),
+                on_adds: Kind::Adds.is_built().then(|| EventHandler::new(move |()| {
+                    navigator.replace(Router::TuneAdds { deck_id });
+                })),
                 on_done: back,
             }
         },
