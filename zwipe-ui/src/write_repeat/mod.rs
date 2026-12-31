@@ -116,6 +116,9 @@ pub enum Written<T> {
     Done(T),
     /// An earlier try, whose answer was lost, went through: its repeat answered as a repeat does.
     LandedEarlier,
+    /// The deck already holds the card, and no earlier try of ours put it there; the error
+    /// toast is up.
+    AlreadyIn,
     /// It failed; the error toast is up.
     Failed,
 }
@@ -128,7 +131,7 @@ impl<T> Written<T> {
         match self {
             Self::Done(value) => Some(value),
             Self::LandedEarlier => Some(landed()),
-            Self::Failed => None,
+            Self::AlreadyIn | Self::Failed => None,
         }
     }
 }

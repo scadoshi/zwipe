@@ -363,7 +363,7 @@ impl Authed {
                     }
                 }
                 self.toast_failed(&e, Some(failed));
-                Written::Failed
+                refused_add(&e)
             }
         }
     }
@@ -426,9 +426,28 @@ pub(crate) fn answer_of<T>(result: &Result<T, ClientError>) -> Answer {
     }
 }
 
+/// What a refused add answers: the server's only conflict there is the card being in the deck.
+fn refused_add<T>(e: &ClientError) -> Written<T> {
+    if matches!(e, ClientError::Conflict(_)) {
+        Written::AlreadyIn
+    } else {
+        Written::Failed
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_add_refused_as_a_conflict_is_a_card_the_deck_holds() {
+        let held = ClientError::Conflict("card already in deck".to_owned());
+        assert_eq!(refused_add::<()>(&held), Written::AlreadyIn);
+        let broke = ClientError::InternalServerError(String::new());
+        assert_eq!(refused_add::<()>(&broke), Written::Failed);
+        let full = ClientError::UnprocessableEntity("card limit".to_owned());
+        assert_eq!(refused_add::<()>(&full), Written::Failed);
+    }
 
     #[test]
     fn a_failure_the_page_shows_toasts_only_once_the_session_is_gone() {

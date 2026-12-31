@@ -2949,3 +2949,39 @@ fn a_card_whose_undo_is_still_out_stays_when_the_deck_loads() {
     });
     assert_eq!(top(&state).as_deref(), Some("A"));
 }
+
+#[test]
+fn a_card_the_deck_already_holds_leaves_the_pile() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let refused = state.update(Action::AlreadyIn {
+        ticket: ticket_of(&effects),
+    });
+    assert_eq!(
+        refused,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))],
+        "the chip says what it says of any refused add"
+    );
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    assert!(!state.can_undo(), "nothing of this visit's to undo");
+}
+
+#[test]
+fn a_card_the_deck_already_holds_leaves_the_pile_after_its_undo() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let add = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let _undone = state.update(Action::Undo);
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    let refused = state.update(Action::AlreadyIn { ticket: add });
+    assert_eq!(refused, NOTHING);
+    assert_eq!(top(&state).as_deref(), Some("B"));
+}
+
+#[test]
+fn a_pile_whose_only_card_the_deck_already_holds_searches_again() {
+    let mut state = serving(&[card("A")]);
+    let add = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let refused = state.update(Action::AlreadyIn { ticket: add });
+    assert_eq!(top(&state), None);
+    assert!(refused.contains(&Effect::Rerun), "{refused:?}");
+}

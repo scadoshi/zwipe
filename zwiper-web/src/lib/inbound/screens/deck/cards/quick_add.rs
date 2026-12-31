@@ -169,7 +169,7 @@ pub(crate) fn QuickAdd(
                     Some(deck_card) => deck_card,
                     None => return,
                 },
-                Written::Failed => {
+                Written::AlreadyIn | Written::Failed => {
                     if mounted.get()
                         && let Some((typed, found)) =
                             ClosedSearch::reopen(&mut closed.write(), picked_id)

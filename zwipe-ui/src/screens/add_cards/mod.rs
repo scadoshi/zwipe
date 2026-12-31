@@ -321,6 +321,12 @@ pub enum Action {
         /// The ticket from the request this answers.
         ticket: Ticket,
     },
+    /// The [`Effect::AddCard`] holding `ticket` was refused because the deck already holds the
+    /// card. The client has raised its error toast.
+    AlreadyIn {
+        /// The ticket from the effect this answers.
+        ticket: Ticket,
+    },
     /// The request holding `ticket` found no deck: the server no longer has it. The client has already reported it and raised its toast.
     Gone {
         /// The ticket from the request this answers.
@@ -865,6 +871,7 @@ impl State {
             Action::Taken { ticket, taken } => self.taken(ticket, taken),
             Action::NotSent { ticket } => self.not_sent(ticket),
             Action::Failed { ticket } => self.failed(ticket),
+            Action::AlreadyIn { ticket } => self.already_in(ticket),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
                 let prev = mem::replace(&mut self.filter, filter);
@@ -1416,6 +1423,45 @@ impl State {
         effects
     }
 
+    /// Drops an add of `card_id` from the swipes. Returns whether there was one.
+    fn drop_add(&mut self, card_id: Uuid) -> bool {
+        let mut dropped = false;
+        self.stack.retain_swiped(|swiped, action| {
+            let failed = !dropped
+                && swiped.scryfall_data.id == card_id
+                && matches!(action, AddAction::Add | AddAction::Maybe);
+            dropped |= failed;
+            !failed
+        });
+        dropped
+    }
+
+    /// Settles an add the server refused because the deck holds the card: it leaves the pile,
+    /// its count stays, and there is nothing of this visit's to undo.
+    fn already_in(&mut self, ticket: Ticket) -> Vec<Effect> {
+        let Some(Pending::Add { card, .. }) = self.take(ticket) else {
+            return Vec::new();
+        };
+        let card_id = card.scryfall_data.id;
+        let undone = self.in_flight.finish(card_id) == AddOutcome::Undo;
+        if let (Some(deck), Some(oracle_id)) = (&mut self.deck, card.scryfall_data.oracle_id) {
+            deck.in_deck.insert(oracle_id);
+        }
+        let mut effects = Vec::new();
+        let emptied = if undone {
+            // The undo put it back on the pile.
+            self.drop_held()
+        } else {
+            let dropped = self.drop_add(card_id);
+            effects.push(Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED)));
+            dropped && !self.stack.has_served() && !self.run.searching
+        };
+        if emptied {
+            effects.push(Effect::Rerun);
+        }
+        effects
+    }
+
     fn failed(&mut self, ticket: Ticket) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -1448,16 +1494,8 @@ impl State {
                 if !board.is_maybeboard() {
                     self.rewind_counts(&card);
                 }
-                let mut dropped = false;
-                self.stack.retain_swiped(|swiped, action| {
-                    let failed = !dropped
-                        && swiped.scryfall_data.id == card_id
-                        && matches!(action, AddAction::Add | AddAction::Maybe);
-                    dropped |= failed;
-                    !failed
-                });
                 // The card comes back on top, for another try.
-                if dropped {
+                if self.drop_add(card_id) {
                     self.stack.insert_current(*card);
                 }
                 vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]

@@ -501,6 +501,7 @@ impl Driver {
                 Written::Done(deck_card) => Some(deck_card),
                 // A lost earlier try added it: the deck holds the row that request made.
                 Written::LandedEarlier => write_repeat::landed_deck_card(deck_id, &sent),
+                Written::AlreadyIn => return Action::AlreadyIn { ticket },
                 Written::Failed => None,
             };
             match deck_card {

@@ -433,7 +433,7 @@ impl Driver {
                             Written::LandedEarlier => {
                                 write_repeat::landed_deck_card(deck_id, &sent)
                             }
-                            Written::Failed => None,
+                            Written::AlreadyIn | Written::Failed => None,
                         }
                     } else {
                         authed
