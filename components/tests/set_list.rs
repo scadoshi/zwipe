@@ -100,7 +100,11 @@ fn the_year_button_opens_the_popout_of_every_year_out_of_itself() {
         "the Year button: {html}"
     );
     assert!(
-        ahead(&html, "set-year-open", "M4 5h16l-6 7.5V19l-4 1v-7.5z"),
+        ahead(
+            &html,
+            "set-year-open",
+            "M4 4.2H20Q20.8 4.2 20.8 5Q20.8 5.28 20.62 5.5L14.8 12.78V19Q14.8 19.62 14.19 19.78L10.19 20.78Q9.81 20.87 9.56 20.73Q9.32 20.58 9.22 20.19Q9.2 20.1 9.2 20V12.78L3.38 5.5Q3.13 5.19 3.16 4.91Q3.19 4.63 3.5 4.38Q3.72 4.2 4 4.2Z"
+        ),
         "the Filter button's funnel sits in it: {html}"
     );
     assert!(html.contains(r#"data-action="set-year""#), "{html}");

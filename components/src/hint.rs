@@ -148,7 +148,7 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Share => return rsx! { ShareIcon {} },
         KeyIcon::Light => return rsx! { ModeIcon { dark: false } },
         KeyIcon::Dark => return rsx! { ModeIcon { dark: true } },
-        KeyIcon::Search => return rsx! { SearchGlyph {} },
+        KeyIcon::Search => crate::SEARCH_ICON,
         KeyIcon::Sets => return rsx! { crate::SetsGlyph {} },
         KeyIcon::Layers => orangui::icons::LAYERS,
         KeyIcon::UserPlus => crate::USER_PLUS,
@@ -156,26 +156,6 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Chart => crate::deck_drawer::DECK_CHART,
     };
     rsx! { DockIcon { path } }
-}
-
-/// The card search's glass at a key's size: the header's path and its heavier stroke, with
-/// round caps and joins, in the key's ink.
-#[component]
-fn SearchGlyph() -> Element {
-    rsx! {
-        svg {
-            class: "action-dock-icon",
-            view_box: "0 0 24 24",
-            xmlns: "http://www.w3.org/2000/svg",
-            "aria-hidden": "true",
-            path {
-                d: crate::card_search::SEARCH_ICON,
-                stroke_width: crate::card_search::SEARCH_STROKE,
-                stroke_linecap: "round",
-                stroke_linejoin: "round",
-            }
-        }
-    }
 }
 
 /// A colored word inside a hint, such as a swipe direction. `color` names a

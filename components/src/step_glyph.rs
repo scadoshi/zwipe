@@ -11,12 +11,19 @@ pub(crate) enum StepSign {
     Plus,
 }
 
+/// A round-ended bar in a 10 by 10 box.
+const MINUS: &str =
+    "M1.5 4.25H8.5Q9.25 4.25 9.25 5Q9.25 5.75 8.5 5.75H1.5Q0.75 5.75 0.75 5Q0.75 4.25 1.5 4.25Z";
+
+/// The bar crossed by an upright one, as one outline.
+const PLUS: &str = "M5.75 1.5V4.25H8.5Q9.25 4.25 9.25 5Q9.25 5.75 8.5 5.75H5.75V8.5Q5.75 9.25 5 9.25Q4.25 9.25 4.25 8.5V5.75H1.5Q0.75 5.75 0.75 5Q0.75 4.25 1.5 4.25H4.25V1.5Q4.25 0.75 5 0.75Q5.75 0.75 5.75 1.5Z";
+
 impl StepSign {
-    /// The glyph's strokes in a 10 by 10 box.
+    /// The glyph's filled shape in a 10 by 10 box.
     const fn path(self) -> &'static str {
         match self {
-            Self::Minus => "M1.5 5h7",
-            Self::Plus => "M1.5 5h7M5 1.5v7",
+            Self::Minus => MINUS,
+            Self::Plus => PLUS,
         }
     }
 }

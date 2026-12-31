@@ -69,7 +69,7 @@ fn the_star_badge_draws_the_star_button_s_icon() {
         .split_once("</span>")
         .unwrap_or_else(|| panic!("its end: {holder}"));
     assert!(
-        star.contains(components::STAR),
+        star.contains(components::STAR_ON),
         "the Star button's SVG: {star}"
     );
     assert!(!star.contains('\u{2605}'), "no star glyph: {star}");

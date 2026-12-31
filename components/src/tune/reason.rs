@@ -31,11 +31,11 @@ const MODAL: Popout = Popout {
     focus: ".reason-modal .sheet-close",
 };
 
-/// The thumbs up, drawn in the dock icons' stroke.
-pub const THUMBS_UP: &str = "M7 10v11M7 10l4-8a2.5 2.5 0 0 1 2.5 2.5V8h5a2 2 0 0 1 2 2.3l-1.2 7A2.5 2.5 0 0 1 16.8 21H7M7 10H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3";
+/// The thumbs up: a filled hand and cuff.
+pub const THUMBS_UP: &str = "M9.66 9.91 12.66 2.31Q12.89 1.73 13.5 1.81Q16.22 2.16 16.2 4.91L16.2 7.6H19Q20.29 7.59 21.14 8.56Q21.99 9.54 21.79 10.82L20.59 17.84Q20.13 20.64 17.29 20.6L10.4 20.6Q9.6 20.6 9.6 19.8V10.2Q9.6 10.05 9.66 9.91ZM2.8 19.8V10.6Q2.8 9.8 3.6 9.8H6.4Q7.2 9.8 7.2 10.6V19.8Q7.2 20.6 6.4 20.6H3.6Q2.8 20.6 2.8 19.8Z";
 
 /// The thumbs down, the thumbs up turned over.
-pub const THUMBS_DOWN: &str = "M17 14V3M17 14l-4 8a2.5 2.5 0 0 1-2.5-2.5V16h-5a2 2 0 0 1-2-2.3l1.2-7A2.5 2.5 0 0 1 7.2 3H17M17 14h3a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-3";
+pub const THUMBS_DOWN: &str = "M14.34 14.09 11.34 21.69Q11.11 22.27 10.5 22.19Q7.78 21.84 7.8 19.09L7.8 16.4H5Q3.71 16.41 2.86 15.44Q2.01 14.46 2.21 13.18L3.41 6.16Q3.87 3.36 6.71 3.4L13.6 3.4Q14.4 3.4 14.4 4.2V13.8Q14.4 13.95 14.34 14.09ZM21.2 4.2V13.4Q21.2 14.2 20.4 14.2H17.6Q16.8 14.2 16.8 13.4V4.2Q16.8 3.4 17.6 3.4H20.4Q21.2 3.4 21.2 4.2Z";
 
 /// Brings the thanks into view once the charts are back over it, in a window short enough that
 /// the modal's middle scrolls: the thanks is the last thing in the middle, so the middle goes to

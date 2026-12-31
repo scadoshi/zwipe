@@ -1,5 +1,6 @@
 //! The Account email rows' buttons: verification's resend and check, and the pending change's.
 
+use components::icons::REFRESH;
 use components::{AlertDialog, Button, ButtonVariant, DialogAction};
 use dioxus::prelude::*;
 use zwipe_ui::screens::account::{self as model, Action, Dialog};
@@ -41,9 +42,7 @@ pub(crate) fn VerificationActions() -> Element {
                 "aria-hidden": "true",
                 view_box: "0 0 24 24",
                 xmlns: "http://www.w3.org/2000/svg",
-                polyline { points: "23 4 23 10 17 10" }
-                polyline { points: "1 20 1 14 7 14" }
-                path { d: "M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.63 4.36A9 9 0 0 0 20.49 15" }
+                path { d: REFRESH }
             }
             span { class: "sr-only", {model::CHECK_VERIFICATION} }
         }
@@ -87,9 +86,7 @@ pub(crate) fn PendingActions() -> Element {
                 "aria-hidden": "true",
                 view_box: "0 0 24 24",
                 xmlns: "http://www.w3.org/2000/svg",
-                polyline { points: "23 4 23 10 17 10" }
-                polyline { points: "1 20 1 14 7 14" }
-                path { d: "M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.63 4.36A9 9 0 0 0 20.49 15" }
+                path { d: REFRESH }
             }
             span { class: "sr-only", {model::CHECK_PENDING} }
         }

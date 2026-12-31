@@ -30,14 +30,10 @@ use crate::deck_cursor::HAND_BACK_JS;
 use crate::keys::use_fallback_page_keys;
 use crate::{ClearWrap, MatchButton, MatchNote, ResultChipsGhost, results_place};
 
-/// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
-/// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, so it reads at the
-/// nav's icon size drawn at [`SEARCH_STROKE`].
-pub const SEARCH_ICON: &str = "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8";
-
-/// The search icon's stroke on its 24 box: heavier than the other icons' 2, set on the path so
-/// it holds over the icon class's own width.
-pub const SEARCH_STROKE: &str = "2.75";
+/// The search icon: a lens and its handle as one filled shape, after Lucide's `search` (ISC,
+/// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, heavy enough to read at
+/// the nav's icon size.
+pub const SEARCH_ICON: &str = "M19.01 20.99 15.02 17Q13.05 18.4 10.5 18.4Q7.23 18.4 4.91 16.09Q2.6 13.77 2.6 10.5Q2.6 7.23 4.91 4.91Q7.23 2.6 10.5 2.6L10.5 2.6Q13.77 2.6 16.09 4.91Q18.4 7.23 18.4 10.5Q18.4 13.05 17 15.02L20.99 19.01Q21.98 20 20.99 20.99Q20 21.98 19.01 20.99ZM10.5 5.4 10.5 5.4Q8.39 5.4 6.89 6.89Q5.4 8.39 5.4 10.5Q5.4 12.61 6.89 14.11Q8.39 15.6 10.5 15.6Q12.61 15.6 14.11 14.11Q15.6 12.61 15.6 10.5Q15.6 8.39 14.11 6.89Q12.61 5.4 10.5 5.4Z";
 
 /// The nav box's width while it has focus, when the nav has that much room before its links.
 pub const NAV_GROWN_PX: u32 = 320;
@@ -419,12 +415,7 @@ fn Glass(class: &'static str) -> Element {
             view_box: "0 0 24 24",
             xmlns: "http://www.w3.org/2000/svg",
             "aria-hidden": "true",
-            path {
-                d: SEARCH_ICON,
-                stroke_width: SEARCH_STROKE,
-                stroke_linecap: "round",
-                stroke_linejoin: "round",
-            }
+            path { d: SEARCH_ICON }
         }
     }
 }

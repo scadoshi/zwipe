@@ -183,7 +183,7 @@ fn the_flag_is_named_flag_off_and_unflag_on_as_the_star_is() {
 fn the_image_icon_is_lucide_s_image_with_its_license_beside_it() {
     assert_eq!(
         components::IMAGE_ICON,
-        "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+        "M5 2.2H19Q21.8 2.2 21.8 5V19Q21.8 21.8 19 21.8H5Q3.84 21.8 3.02 20.98Q2.2 20.16 2.2 19V5Q2.2 3.84 3.02 3.02Q3.84 2.2 5 2.2ZM3.97 18.56Q3.95 18.57 3.95 18.6Q3.95 18.65 4 18.65H10L14.81 14.57Q15.9 13.65 16.99 14.57Q17 14.57 17 14.58L20.05 17.29V13Q20.05 12.98 20.03 12.96L16.93 10.56L16.93 10.56Q15.95 9.84 14.97 10.56ZM6.7 8.8C6.7 9.96 7.64 10.9 8.8 10.9C9.96 10.9 10.9 9.96 10.9 8.8C10.9 7.64 9.96 6.7 8.8 6.7C7.64 6.7 6.7 7.64 6.7 8.8Z",
         "Lucide's image: a square frame, a sun and a hill"
     );
     let notice = include_str!("../LICENSE-LUCIDE");

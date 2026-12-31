@@ -13,12 +13,12 @@ use crate::tune::die::{Die, use_reset};
 /// The `data-action` the wrench carries, which the popup grows out of.
 pub const TUNE_ACTION: &str = "tune";
 
-/// The wrench icon, Lucide's `wrench` drawn as one path (ISC, `components/LICENSE-LUCIDE`).
-pub const WRENCH: &str = "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z";
+/// The wrench icon, Lucide's `wrench` as a filled shape (ISC, `components/LICENSE-LUCIDE`).
+pub const WRENCH: &str = "M15.27 7.14 16.87 8.73Q17 8.87 17.14 8.73L20.9 4.96Q21.19 4.68 21.47 4.68Q21.75 4.68 22.04 4.96Q22.14 5.07 22.2 5.2Q24.14 9.49 20.81 12.81Q17.69 15.94 13.72 14.41L7.19 20.95Q6.33 21.8 5.12 21.8Q3.91 21.8 3.05 20.95Q0.99 18.88 3.05 16.81L9.59 10.28Q8.06 6.31 11.19 3.19Q14.51 -0.14 18.8 1.8Q19.53 2.13 19.2 2.86Q19.14 2.99 19.04 3.1L15.28 6.86L15.27 6.86Q15.14 7 15.27 7.14Z";
 
-/// The scissors icon for Cuts, Lucide's `scissors` drawn as one path (ISC,
+/// The scissors icon for Cuts, Lucide's `scissors` as a filled shape (ISC,
 /// `components/LICENSE-LUCIDE`).
-pub const SCISSORS: &str = "M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M8.12 8.12 12 12M20 4 8.12 15.88M6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6M14.8 14.8 20 20";
+pub const SCISSORS: &str = "M2 6C2 3.79 3.79 2 6 2C8.21 2 10 3.79 10 6C10 6.63 9.85 7.23 9.59 7.76Q9.61 7.77 9.62 7.78L12 10.16L19.08 3.08Q20 2.16 20.92 3.08Q21.38 3.54 21.38 4Q21.38 4.46 20.92 4.92L13.84 12L20.92 19.08Q21.84 20 20.92 20.92Q20 21.84 19.08 20.92L12 13.84L9.62 16.22Q9.61 16.23 9.59 16.24C9.85 16.77 10 17.37 10 18C10 20.21 8.21 22 6 22C3.79 22 2 20.21 2 18C2 15.79 3.79 14 6 14C6.63 14 7.23 14.15 7.76 14.41Q7.77 14.39 7.78 14.38L10.16 12L7.78 9.62Q7.77 9.61 7.76 9.59C7.23 9.85 6.63 10 6 10C3.79 10 2 8.21 2 6ZM4.5 6C4.5 6.83 5.17 7.5 6 7.5C6.83 7.5 7.5 6.83 7.5 6C7.5 5.17 6.83 4.5 6 4.5C5.17 4.5 4.5 5.17 4.5 6ZM4.5 18C4.5 18.83 5.17 19.5 6 19.5C6.83 19.5 7.5 18.83 7.5 18C7.5 17.17 6.83 16.5 6 16.5C5.17 16.5 4.5 17.17 4.5 18Z";
 
 /// The icon before a kind's label, in the popup's rows and wherever else the kind is offered.
 #[must_use]

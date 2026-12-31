@@ -897,11 +897,7 @@ form.deck-form {
     display: block;
     width: 1.25rem;
     height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: currentColor;
 }
 
 /* The screen's title (ScreenTitle): 21px bold in the text color, on the
@@ -1426,11 +1422,7 @@ form.deck-form {
     display: block;
     width: 16px;
     height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
+    fill: currentColor;
 }
 
 .btn-action-eye {

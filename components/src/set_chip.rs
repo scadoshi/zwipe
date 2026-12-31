@@ -33,14 +33,11 @@ pub fn use_set_page_chips(swiping: bool, own: Callback<(), String>, back: Callba
     });
 }
 
-/// The stacked-cards glyph that stands for Sets: three cards fanned behind one another. A generic mark, drawn in the text color like the search glass.
-pub const SETS_GLYPH: [&str; 3] = [
-    "M8 3h11a2 2 0 0 1 2 2v12",
-    "M5.5 5.5h11a2 2 0 0 1 2 2v12",
-    "M3 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-];
+/// The stacked-cards glyph that stands for Sets: a solid card with the edges of two
+/// more behind it. A generic mark, drawn in the text color like the search glass.
+pub const SETS_GLYPH: &str = "M4.5 9H12.5Q15 9 15 11.5V19.5Q15 22 12.5 22H4.5Q2 22 2 19.5V11.5Q2 9 4.5 9ZM6.5 5.5H16Q18.5 5.5 18.5 8V17.5Q18.5 18.5 17.5 18.5Q16.5 18.5 16.5 17.5V8.5Q16.5 7.5 15.5 7.5H6.5Q5.5 7.5 5.5 6.5Q5.5 5.5 6.5 5.5ZM10 2H19.5Q22 2 22 4.5V14Q22 15 21 15Q20 15 20 14V5Q20 4 19 4H10Q9 4 9 3Q9 2 10 2Z";
 
-/// The stacked-cards glyph at `class`'s size, stroked in the text color.
+/// The stacked-cards glyph at `class`'s size, filled in the text color.
 #[component]
 pub fn SetsGlyph(#[props(default = "action-dock-icon".to_string())] class: String) -> Element {
     rsx! {
@@ -49,9 +46,7 @@ pub fn SetsGlyph(#[props(default = "action-dock-icon".to_string())] class: Strin
             view_box: "0 0 24 24",
             xmlns: "http://www.w3.org/2000/svg",
             "aria-hidden": "true",
-            for d in SETS_GLYPH {
-                path { key: "{d}", d }
-            }
+            path { d: SETS_GLYPH }
         }
     }
 }

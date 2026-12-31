@@ -8,8 +8,7 @@ use crate::icons::DockIcon;
 use crate::{AlertDialog, Button, ButtonVariant, DialogAction};
 
 /// The cart icon: a basket on two wheels.
-pub const CART: &str =
-    "M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6.2M9 20h.01M17 20h.01";
+pub const CART: &str = "M3 2.9H5Q5.88 2.9 6.07 3.76L6.85 7.2H20Q20.8 7.2 20.8 8Q20.8 8.11 20.77 8.21L19.19 14.01Q19.3 14.25 19.3 14.6Q19.3 15.7 18.2 15.7H7.4Q6.52 15.7 6.33 14.84L4.12 5.1H3Q1.9 5.1 1.9 4Q1.9 2.9 3 2.9ZM7.3 19.6C7.3 18.55 8.15 17.7 9.2 17.7C10.25 17.7 11.1 18.55 11.1 19.6C11.1 20.65 10.25 21.5 9.2 21.5C8.15 21.5 7.3 20.65 7.3 19.6ZM15.1 19.6C15.1 18.55 15.95 17.7 17 17.7C18.05 17.7 18.9 18.55 18.9 19.6C18.9 20.65 18.05 21.5 17 21.5C15.95 21.5 15.1 20.65 15.1 19.6Z";
 
 /// The cart button every buy spot shows, icon only, with its name for a screen reader. It keeps
 /// its click from the row or header under it.

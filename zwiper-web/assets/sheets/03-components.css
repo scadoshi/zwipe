@@ -981,8 +981,8 @@ a.stat-chip {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
-/* Soft: the icon's size in the square. A stroked dock icon keeps its own
-   fill: none. */
+/* Soft: the icon's size in the square. A dock icon has a fill
+   of its own. */
 :where(.nav-cta-icon svg) {
     width: 1.25rem;
     height: 1.25rem;
@@ -1797,18 +1797,18 @@ a.nav-dropdown-item.active:visited {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
-/* Soft: the icon's size and stroke. */
+/* Soft: the icon's size. The stroke width draws nothing on an icon, which
+   has no stroke; it is there for a host rule that strokes one. */
 :where(.action-dock-icon) {
     width: 1.3rem;
     height: 1.3rem;
     stroke-width: 2;
 }
 
+/* A filled outline in the text color. */
 .action-dock-icon {
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    fill: currentColor;
+    stroke: none;
 }
 
 /* An icon button, such as a panel header's edit pencil: the nav icons'

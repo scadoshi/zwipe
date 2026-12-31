@@ -27,7 +27,7 @@ use crate::{
 };
 
 /// The open book on the Oracle tags rows that opens the tag dictionary.
-pub(crate) const BOOK: &str = "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z";
+pub(crate) const BOOK: &str = "M3 18.8Q1.2 18.8 1.2 17V4Q1.2 2.2 3 2.2H8Q9.99 2.2 11.39 3.61Q11.74 3.95 12 4.33Q12.26 3.95 12.61 3.61Q14.01 2.2 16 2.2H21Q22.8 2.2 22.8 4V17Q22.8 18.8 21 18.8H15Q12.8 18.8 12.8 21Q12.8 21.8 12 21.8Q11.2 21.8 11.2 21Q11.2 18.8 9 18.8ZM12.75 6.6Q12.75 5.85 12 5.85Q11.25 5.85 11.25 6.6V17.6Q11.25 18.35 12 18.35Q12.75 18.35 12.75 17.6Z";
 
 /// What the book does, read by a screen reader and shown on hover.
 const BROWSE_LABEL: &str = "Browse oracle tags";

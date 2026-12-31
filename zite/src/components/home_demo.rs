@@ -95,8 +95,8 @@ static EVERY_CARD: LazyLock<Vec<Card>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The Pause icon for Play while it runs: two bars, drawn in the kit's icons' stroke.
-const PAUSE: &str = "M8 5v14M16 5v14";
+/// The Pause icon for Play while it runs: two solid bars.
+const PAUSE: &str = "M10 5.5V18.5Q10 20.5 8 20.5Q6 20.5 6 18.5V5.5Q6 3.5 8 3.5Q10 3.5 10 5.5ZM18 5.5V18.5Q18 20.5 16 20.5Q14 20.5 14 18.5V5.5Q14 3.5 16 3.5Q18 3.5 18 5.5Z";
 
 /// The demos the home page picks from. The other decks in `home_demo.json` wait for their turn;
 /// a name added here joins the random pick.

@@ -23,7 +23,7 @@ use crate::{
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
-pub(crate) const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
+pub(crate) const DECK_CHART: &str = "M9.7 20V5Q9.7 4.4 10.3 4.4H13.7Q14.3 4.4 14.3 5V20Q14.3 20.6 13.7 20.6H10.3Q9.7 20.6 9.7 20ZM16 20V9Q16 8.4 16.6 8.4H20Q20.6 8.4 20.6 9V20Q20.6 20.6 20 20.6H16.6Q16 20.6 16 20ZM3.4 20V12Q3.4 11.4 4 11.4H7.4Q8 11.4 8 12V20Q8 20.6 7.4 20.6H4Q3.4 20.6 3.4 20Z";
 
 /// The opener's name, and the drawer's title while it has no deck to name.
 const DECK: &str = "Deck";

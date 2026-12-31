@@ -747,14 +747,6 @@
     vertical-align: -0.125em;
 }
 
-/* A tile's flag shows only while the card is flagged, so it is filled, as
-   the pressed Flag button is. */
-.card-row-flag > .action-dock-icon,
-.card-stack-flag > .action-dock-icon,
-.card-stack-star > .action-dock-icon {
-    fill: currentColor;
-}
-
 .card-row-mvp {
     display: inline-block;
     color: var(--ink-color-star, var(--color-star));
@@ -1886,15 +1878,7 @@ button.set-chip:focus-visible {
     text-overflow: ellipsis;
 }
 
-/* A finish toggle that is on is the dock's solid accent and ink. Foil's
-   sparkle fills as well. */
-.action-dock-btn.printing-finish .finish-mark {
-    transition: fill 0.2s ease;
-}
-
-.action-dock-btn.printing-finish[data-action="foil"][aria-pressed="true"] .finish-mark {
-    fill: currentColor;
-}
+/* A finish toggle that is on is the dock's solid accent and ink. */
 
 /* In a drawer the row sits centered under the centered card. In the app it
    sits at the sheet's foot, 1rem from its bottom as a drawer's dock does,
@@ -2129,19 +2113,10 @@ button.set-chip:focus-visible {
     height: 1.2em;
 }
 
-/* The Star toggle: an outline star in the text's color, filled in the
+/* The Star toggle: an outline star in the text's color, a solid one in the
    accent's own ink while the card is starred, like every button that is on. */
-.card-action-icon[data-action="star"] > .action-dock-icon {
-    stroke-linejoin: round;
-}
-
 .card-action-btn.card-action-icon[data-action="star"][aria-pressed="true"] {
     color: var(--on-accent-primary, var(--bg-primary));
-}
-
-/* A pressed Star or Flag fills its icon: an outline off, a filled shape on. */
-.card-action-icon:is([data-action="star"], [data-action="flag"])[aria-pressed="true"] > .action-dock-icon {
-    fill: currentColor;
 }
 
 /* A collapsed row keeps its action bar mounted but closed: its buttons
@@ -2217,7 +2192,7 @@ button.set-chip:focus-visible {
     min-width: var(--button-h, 2.25rem);
 }
 
-/* A stepper button's minus or plus: strokes in the button's text color,
+/* A stepper button's minus or plus: a solid shape in the button's text color,
    centered in it, a little under its text size. */
 .step-glyph {
     display: block;
@@ -2225,10 +2200,7 @@ button.set-chip:focus-visible {
     width: 0.625rem;
     height: 0.625rem;
     margin-inline: auto;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
+    fill: currentColor;
 }
 
 .card-action-count {
@@ -8121,8 +8093,7 @@ h3.group-heading {
     width: 1.25rem;
     height: 1.25rem;
     transform: translateY(-50%);
-    fill: none;
-    stroke: var(--ink-text-muted, var(--text-muted));
+    fill: var(--ink-text-muted, var(--text-muted));
     pointer-events: none;
 }
 

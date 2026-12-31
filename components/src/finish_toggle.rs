@@ -6,19 +6,14 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::card_finish::CardFinish;
 
 use crate::data_action;
+use crate::icons::DockIcon;
 use crate::printing_sheet::keep_enter_here;
 
-/// A card's outline, the frame both finish icons draw their mark on. Our own drawing, at the
-/// dock icons' stroke.
-const CARD_OUTLINE: &str =
-    "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
+/// Foil's icon: a solid card with a four-point sparkle cut out. Our own drawing, as Etched's is.
+const FOIL_ICON: &str = "M7 2H17Q20 2 20 5V19Q20 22 17 22H7Q4 22 4 19V5Q4 2 7 2ZM12 6Q10.8 10.8 6 12Q10.8 13.2 12 18Q13.2 13.2 18 12Q13.2 10.8 12 6Z";
 
-/// Foil's mark: a four-point sparkle in the card, filled while on.
-const FOIL_MARK: &str =
-    "M12 7.5Q12.7 11.3 16.5 12Q12.7 12.7 12 16.5Q11.3 12.7 7.5 12Q11.3 11.3 12 7.5z";
-
-/// Etched's mark: three diagonal etch lines across the card.
-const ETCHED_MARK: &str = "M8.5 12.5l4-4M8.5 16.5l7-7M11.5 17.5l4-4";
+/// Etched's icon: a solid card with three diagonal etch lines cut out.
+const ETCHED_ICON: &str = "M7 2H17Q20 2 20 5V19Q20 22 17 22H7Q4 22 4 19V5Q4 2 7 2ZM8.2 12.5 12.5 8.2Q13.1 7.6 12.5 7Q11.9 6.4 11.3 7L7 11.3Q6.4 11.9 7 12.5Q7.6 13.1 8.2 12.5ZM8.2 17 17 8.2Q17.6 7.6 17 7Q16.4 6.4 15.8 7L7 15.8Q6.4 16.4 7 17Q7.6 17.6 8.2 17ZM12.7 17 17 12.7Q17.6 12.1 17 11.5Q16.4 10.9 15.8 11.5L11.5 15.8Q10.9 16.4 11.5 17Q12.1 17.6 12.7 17Z";
 
 /// The toggle for `finish`, named for it and pressed while `on`; a press hands `next` to
 /// `on_choose`. A `disabled` one holds its place for a printing not sold in it. Draws nothing for
@@ -31,9 +26,9 @@ pub(crate) fn FinishToggle(
     on_choose: Callback<CardFinish>,
     #[props(default)] disabled: bool,
 ) -> Element {
-    let (action, mark) = match finish {
-        CardFinish::Foil => (data_action::FOIL, FOIL_MARK),
-        CardFinish::Etched => (data_action::ETCHED, ETCHED_MARK),
+    let (action, path) = match finish {
+        CardFinish::Foil => (data_action::FOIL, FOIL_ICON),
+        CardFinish::Etched => (data_action::ETCHED, ETCHED_ICON),
         CardFinish::Nonfoil => return rsx! {},
     };
     let label = finish.label();
@@ -48,14 +43,7 @@ pub(crate) fn FinishToggle(
             disabled,
             onclick: move |_| on_choose.call(next),
             onkeydown: keep_enter_here,
-            svg {
-                class: "action-dock-icon",
-                view_box: "0 0 24 24",
-                xmlns: "http://www.w3.org/2000/svg",
-                "aria-hidden": "true",
-                path { d: CARD_OUTLINE }
-                path { class: "finish-mark", d: mark }
-            }
+            DockIcon { path }
         }
     }
 }

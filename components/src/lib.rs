@@ -247,8 +247,8 @@ pub use card_details_sheet::CardDetailsSheet;
 pub use card_filter::{CardFilterPanel, DictionarySlot, OPEN_SECTION_SCROLL_JS, open_at_name};
 pub use card_group::{GroupTitle, HeadingLevel, TailPlace, group_tail, split_count};
 pub use card_icon_button::{
-    CardIconButton, FLAG, FLAG_LABEL, FlagButton, FlagMark, IMAGE_ICON, IMAGE_LABEL, ImageButton,
-    MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
+    CardIconButton, FLAG, FLAG_LABEL, FLAG_ON, FlagButton, FlagMark, IMAGE_ICON, IMAGE_LABEL,
+    ImageButton, MELD, STAR, STAR_ON, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
 };
 pub use card_lift::{CARD_LIFT_MS, CardLift, LiftReopen, use_card_lift, use_lift_reopen};
 pub use card_motion::{MOTION_JS, use_card_motion};
@@ -257,7 +257,7 @@ pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};
 pub use card_role_chips::CardRoleChips;
 pub use card_row::CardRow;
 pub use card_search::{
-    CardSearch, CardSearchBar, HEADER_ALWAYS, NAV_GROWN_PX, SEARCH_ICON, SEARCH_STROKE, SearchHost,
+    CardSearch, CardSearchBar, HEADER_ALWAYS, NAV_GROWN_PX, SEARCH_ICON, SearchHost,
     focus_card_search, use_card_search, use_page_query,
 };
 pub use card_sheen::{
