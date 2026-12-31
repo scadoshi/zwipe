@@ -8,6 +8,23 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // Undo, share links and account changes that land late.
+    Release {
+        version: Version::new(1, 39, 1),
+        date: None,
+        entries: &[
+            "Undo on Remove takes back a move that is still saving",
+            "In the app, Undo goes off once an import replaces the deck",
+            "On the web, a deck that couldn't load again does so once you're back online",
+            "A share link you just made or removed no longer flips back on the deck page",
+            "An Oracle tag you take off a deck stays off when you add another",
+            "A partner search keeps the keywords picked in Filter",
+            "On the web, Cmd or Ctrl click opens Home's links in a new tab",
+            "On the web, Change username and Change email say when the new one is the one you have",
+            "Cancel change clears an email change that ran out or was already used",
+            "An Account drawer you open again while it saves keeps what you typed",
+        ],
+    },
     // Card targets and the swipe pile's order.
     Release {
         version: Version::new(1, 39, 0),
