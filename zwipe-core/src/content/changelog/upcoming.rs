@@ -14,8 +14,13 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "A new font eases in when you pick it in Settings",
-            "An import keeps going if you leave the page",
+            "An import keeps going if you leave the deck",
             "On the web, a change made while a deck loads again stays on screen",
+            "Cards already in the deck leave Add's pile",
+            "A deck's Profile says when its cards couldn't load and offers Retry",
+            "On the web, a deck's Profile updates once a slow save lands",
+            "An old setting left over from closing the app no longer replaces a newer one",
+            "On Android, a full disk no longer wipes a saved setting",
         ],
     },
     // Undo, share links and account changes that land late.
