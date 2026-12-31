@@ -348,6 +348,8 @@ pub struct RunToday {
     pub state: RunState,
     /// The cuts it has shown so far.
     pub cuts: Vec<CheckedCut>,
+    /// The adds it has to show. Empty for a run of cuts.
+    pub adds: Vec<CheckedCut>,
 }
 
 /// One run as a reader sees it.

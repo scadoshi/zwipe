@@ -248,8 +248,8 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         key: &RunKey,
     ) -> impl Future<Output = Result<Option<KeyedRun>, anyhow::Error>> + Send;
 
-    /// The runs of this UTC day with `key` in everything but its fingerprint that have shown a
-    /// cut, newest first: finished ones, and ones still running and no older than
+    /// The runs of this UTC day with `key` in everything but its fingerprint that have stored an
+    /// answer, newest first: finished ones, and ones still running and no older than
     /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT). The newest few only.
     fn fetch_runs_today(
         &self,

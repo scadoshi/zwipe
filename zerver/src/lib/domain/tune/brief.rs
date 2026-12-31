@@ -306,6 +306,38 @@ impl Brief {
         Some(Self::from_deck(&deck, play_rates))
     }
 
+    /// The brief `deck` would have with one copy of each of `cards` off its main board: the deck
+    /// as it was before those cards joined it. A card the main board doesn't hold outside the
+    /// command zone is passed over.
+    #[must_use]
+    pub fn from_deck_without(
+        deck: &Deck,
+        play_rates: Option<&SynergyPayload>,
+        cards: &[Uuid],
+    ) -> Self {
+        let mut deck = deck.clone();
+        for id in cards {
+            let held = deck.entries.iter().position(|entry| {
+                entry.card.scryfall_data.id == *id
+                    && entry.deck_card.board.is_active()
+                    && !in_command_zone(&entry.card, &deck.command_zone_cards)
+            });
+            let Some(held) = held else {
+                continue;
+            };
+            let Some(entry) = deck.entries.get_mut(held) else {
+                continue;
+            };
+            match Quantity::new((*entry.deck_card.quantity).saturating_sub(1)) {
+                Ok(fewer) => entry.deck_card.quantity = fewer,
+                Err(_) => {
+                    deck.entries.remove(held);
+                }
+            }
+        }
+        Self::from_deck(&deck, play_rates)
+    }
+
     /// How many cards the brief holds besides the commanders, every copy counted.
     #[must_use]
     pub fn card_count(&self) -> usize {

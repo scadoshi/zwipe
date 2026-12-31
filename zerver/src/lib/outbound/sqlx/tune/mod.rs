@@ -153,6 +153,7 @@ impl TuneRepository for Postgres {
                 RunState::Running
             },
             cuts: row.answer.0.cuts,
+            adds: row.answer.0.adds,
         });
         Ok(runs.collect())
     }

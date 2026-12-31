@@ -720,6 +720,137 @@ async fn a_second_run_on_a_changed_deck_shows_none_of_the_cards_the_first_showed
     }
 }
 
+/// Puts one copy of the card named `name` on deck `deck_id`'s main board, as adding it does.
+async fn put_in_deck(pool: &PgPool, deck_id: Uuid, name: &str) {
+    let added = sqlx::query(
+        "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board)
+         SELECT $1, id, oracle_id, 1, 'deck' FROM scryfall_data WHERE name = $2",
+    )
+    .bind(deck_id)
+    .bind(name)
+    .execute(pool)
+    .await
+    .unwrap();
+    assert_eq!(added.rows_affected(), 1, "{name}");
+}
+
+/// Takes the card named `name` out of deck `deck_id`.
+async fn take_out_of_deck(pool: &PgPool, deck_id: Uuid, name: &str) {
+    let taken = sqlx::query(
+        "DELETE FROM deck_cards
+         WHERE deck_id = $1
+           AND scryfall_data_id IN (SELECT id FROM scryfall_data WHERE name = $2)",
+    )
+    .bind(deck_id)
+    .bind(name)
+    .execute(pool)
+    .await
+    .unwrap();
+    assert_eq!(taken.rows_affected(), 1, "{name}");
+}
+
+/// How many runs are stored, whoever they are for.
+async fn runs_stored(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM tune_runs")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+/// What a request for adds answered with: the run to read and the runs left today.
+fn named(outcome: &CutsOutcome) -> (Uuid, u32) {
+    let CutsOutcome::Running { run_id, runs_left } = *outcome else {
+        panic!("not a run to read: {outcome:?}");
+    };
+    (run_id, runs_left)
+}
+
+/// A run of adds shows five cards, the player adds `added` of them to the deck, and adds are
+/// asked for again: the same run is named, nothing is stored or asked, and no run is used.
+async fn a_deck_that_gained_proposed_cards_is_served_its_run(pool: PgPool, added: &[&str]) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+
+    let five: Vec<&str> = COLORLESS.iter().take(5).map(|(name, _)| *name).collect();
+    let (run_id, run) = run_picking(&tune, &advisor, &pool, (user_id, deck_id), &five).await;
+    let shown: Vec<&str> = run.adds.iter().map(|add| add.name.as_str()).collect();
+    assert_eq!(shown, five, "{}", notes(&pool, run_id).await);
+    let (unchanged, runs_left) = named(&tune.adds(user_id, deck_id).await.unwrap());
+    assert_eq!(unchanged, run_id, "the deck as it was gets its saved run");
+
+    for name in added {
+        put_in_deck(&pool, deck_id, name).await;
+    }
+    let (again, left_after) = named(&tune.adds(user_id, deck_id).await.unwrap());
+    assert_eq!(
+        again, run_id,
+        "the deck gained only cards the run proposed: {added:?}"
+    );
+    assert_eq!(runs_stored(&pool).await, 1, "no second run is stored");
+    assert_eq!(advisor.requests().len(), 1, "the saved run asks nothing");
+    assert_eq!(left_after, runs_left, "the saved run uses no run");
+    let reread = ended(&pool, user_id, again).await;
+    assert_eq!(reread.adds, run.adds, "the cards not yet swiped are kept");
+}
+
+#[sqlx::test]
+async fn a_deck_that_gained_one_card_its_run_of_adds_proposed_is_served_that_run(pool: PgPool) {
+    a_deck_that_gained_proposed_cards_is_served_its_run(pool, &["Sol Ring"]).await;
+}
+
+#[sqlx::test]
+async fn a_deck_that_gained_two_cards_its_run_of_adds_proposed_is_served_that_run(pool: PgPool) {
+    a_deck_that_gained_proposed_cards_is_served_its_run(pool, &["Sol Ring", "Mind Stone"]).await;
+}
+
+#[sqlx::test]
+async fn a_deck_that_gained_a_proposed_card_and_lost_another_card_gets_a_new_run(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+    put_in_deck(&pool, deck_id, RED).await;
+
+    let five: Vec<&str> = COLORLESS.iter().take(5).map(|(name, _)| *name).collect();
+    let (first_id, first) = run_picking(&tune, &advisor, &pool, (user_id, deck_id), &five).await;
+    let shown: Vec<&str> = first.adds.iter().map(|add| add.name.as_str()).collect();
+    assert_eq!(shown, five, "{}", notes(&pool, first_id).await);
+    let (_, runs_left) = named(&tune.adds(user_id, deck_id).await.unwrap());
+
+    put_in_deck(&pool, deck_id, "Sol Ring").await;
+    take_out_of_deck(&pool, deck_id, RED).await;
+    let left: Vec<&str> = COLORLESS.iter().skip(5).map(|(name, _)| *name).collect();
+    advisor.push(Scripted::Answer(json!({
+        "plan": "Artifacts that pay for themselves.",
+        "adds": left
+            .iter()
+            .zip(201..)
+            .map(|(name, candidate)| {
+                let text = COLORLESS
+                    .iter()
+                    .find_map(|(card, text)| (card == name).then_some(*text))
+                    .unwrap();
+                pick(candidate, name, text, REASON)
+            })
+            .collect::<Vec<Value>>(),
+    })));
+    let (second_id, left_after) = named(&tune.adds(user_id, deck_id).await.unwrap());
+    assert_ne!(
+        second_id, first_id,
+        "a deck that also lost a card isn't the one the run saw"
+    );
+    ended(&pool, user_id, second_id).await;
+    assert_eq!(runs_stored(&pool).await, 2, "a run of its own is stored");
+    assert_eq!(advisor.requests().len(), 2, "and asks the model");
+    assert_eq!(left_after, runs_left.saturating_sub(1), "and uses a run");
+}
+
 #[sqlx::test]
 async fn a_card_shown_eight_days_ago_can_be_shown_again(pool: PgPool) {
     let app = TestApp::new(pool.clone());

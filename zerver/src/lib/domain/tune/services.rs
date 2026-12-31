@@ -272,8 +272,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     ///
     /// The answer is [`CutsOutcome::Running`] with the run to read, for a run this request
     /// started, one already at work, and a finished one saved for the deck as it stands, which
-    /// uses no run; or one of the refusals a request for cuts gets: no runs left, paused, down
-    /// and off. It is never [`CutsOutcome::Cuts`] or [`CutsOutcome::TooSmall`]. The adds are
+    /// uses no run. A run of today whose deck differed from this one only by cards it proposed
+    /// that the deck has gained since is named the same way and uses no run. Otherwise it is one
+    /// of the refusals a request for cuts gets: no runs left, paused, down and off. It is never [`CutsOutcome::Cuts`] or [`CutsOutcome::TooSmall`]. The adds are
     /// read from the run.
     ///
     /// A deck with a commander is offered cards inside its commanders' colors, and one without
@@ -304,6 +305,20 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         {
             return Ok(CutsOutcome::Running {
                 run_id: id,
+                runs_left: self.runs_left(user_id, asked.limits).await?,
+            });
+        }
+        if let Some(run) = self
+            .run_before_its_adds(
+                &asked.deck,
+                asked.play_rates.as_ref(),
+                &asked.brief,
+                &asked.key,
+            )
+            .await?
+        {
+            return Ok(CutsOutcome::Running {
+                run_id: run.id,
                 runs_left: self.runs_left(user_id, asked.limits).await?,
             });
         }
@@ -440,6 +455,34 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             };
             let before = Brief::from_deck_with(deck, play_rates, cards);
             if before.is_some_and(|before| before.fingerprint() == run.fingerprint) {
+                return Ok(Some(run));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The newest run of adds of today that saw this deck before the player added cards it
+    /// proposed: the deck with one copy of each of the run's adds it now holds taken out has the
+    /// fingerprint the run was keyed by. A deck that changed any other way matches no run.
+    async fn run_before_its_adds(
+        &self,
+        deck: &Deck,
+        play_rates: Option<&SynergyPayload>,
+        brief: &Brief,
+        key: &RunKey,
+    ) -> Result<Option<RunToday>, TuneError> {
+        for run in self.repo.fetch_runs_today(key).await? {
+            let added: Vec<Uuid> = run
+                .adds
+                .iter()
+                .map(|add| add.scryfall_data_id)
+                .filter(|id| brief.cards.iter().any(|card| card.scryfall_data_id == *id))
+                .collect();
+            if added.is_empty() {
+                continue;
+            }
+            let before = Brief::from_deck_without(deck, play_rates, &added);
+            if before.fingerprint() == run.fingerprint {
                 return Ok(Some(run));
             }
         }
