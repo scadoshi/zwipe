@@ -8,8 +8,7 @@
 )]
 
 use components::tune::{
-    CIRCLE_BACK, CutsEnd, ReasonBubble, ReasonModal, SCISSORS, THUMBS_DOWN, THUMBS_UP, TunePopup,
-    WARNING, kind_icon,
+    CutsEnd, ReasonBubble, ReasonModal, SCISSORS, THUMBS_DOWN, THUMBS_UP, TunePopup, kind_icon,
 };
 use components::{DeckRow, DialogHostView, icons, use_dialog_host, use_overlay_back_stack};
 use dioxus::dioxus_core::NoOpMutations;
@@ -121,9 +120,16 @@ fn the_popup_has_one_row_for_each_built_kind_with_its_icon_before_its_label() {
             && icon.is_some_and(|i| label.is_some_and(|l| i < l)),
         "the scissors, then the word: {row}"
     );
-    for word in ["Adds", "Skips", "Problems"] {
-        assert!(!html.contains(word), "no dead {word} button: {html}");
-    }
+    let adds = html.split("btn tune-choice").nth(2).unwrap_or_default();
+    let adds = adds.split("</button>").next().unwrap_or_default();
+    let icon = adds.find(&format!(r#"<path d="{}""#, icons::PLUS));
+    let label = adds.find("Adds");
+    assert!(
+        adds.contains(r#"class="action-dock-icon""#)
+            && icon.is_some_and(|i| label.is_some_and(|l| i < l)),
+        "the plus, then the word: {adds}"
+    );
+    assert!(!html.contains("disabled"), "both rows are live: {html}");
     assert!(html.contains("3 left today"), "{html}");
 }
 
@@ -131,8 +137,6 @@ fn the_popup_has_one_row_for_each_built_kind_with_its_icon_before_its_label() {
 fn each_kind_has_its_own_icon() {
     assert_eq!(kind_icon(Kind::Cuts), SCISSORS);
     assert_eq!(kind_icon(Kind::Adds), icons::PLUS);
-    assert_eq!(kind_icon(Kind::Skips), CIRCLE_BACK);
-    assert_eq!(kind_icon(Kind::Problems), WARNING);
 }
 
 #[test]

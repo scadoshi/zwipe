@@ -92,7 +92,6 @@ pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
                     Kind::Adds => {
                         navigator.push(Router::TuneAdds { deck_id });
                     }
-                    Kind::Skips | Kind::Problems => {}
                 },
                 on_want_more: move |()| dock.want_more.call(()),
             }
@@ -163,9 +162,7 @@ mod tests {
             .split_once("on_pick: move |kind| match kind {")
             .unwrap();
         let (cuts, rest) = picks.split_once("Kind::Adds => {").unwrap();
-        let (adds, rest) = rest
-            .split_once("Kind::Skips | Kind::Problems => {}")
-            .unwrap();
+        let (adds, rest) = rest.split_once("on_want_more").unwrap();
         assert!(cuts.contains("Kind::Cuts => {"), "{cuts}");
         assert!(
             cuts.contains("navigator.push(Router::TuneCuts { deck_id });"),
@@ -176,8 +173,8 @@ mod tests {
             "{adds}"
         );
         assert!(
-            rest.contains("on_want_more"),
-            "the kinds with no screen open nothing"
+            !adds.contains("Kind::") && !rest.contains("Kind::"),
+            "two kinds, two arms: {adds}"
         );
     }
 

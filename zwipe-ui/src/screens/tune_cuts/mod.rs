@@ -57,15 +57,11 @@ pub enum Kind {
     Cuts,
     /// Cards for the deck's open slots.
     Adds,
-    /// The skipped cards worth a second look.
-    Skips,
-    /// What holds the deck back.
-    Problems,
 }
 
 impl Kind {
-    /// The kinds with a screen, in the popup's order. Each has its row in the popup, and
-    /// [`Kind::Adds`] its button on the end of Cuts.
+    /// Every kind, in the popup's order. Each has its row in the popup, and [`Kind::Adds`] its
+    /// button on the end of Cuts.
     pub const BUILT: &[Self] = &[Self::Cuts, Self::Adds];
 
     /// The word on the kind's button.
@@ -74,8 +70,6 @@ impl Kind {
         match self {
             Self::Cuts => TITLE,
             Self::Adds => "Adds",
-            Self::Skips => "Skips",
-            Self::Problems => "Problems",
         }
     }
 

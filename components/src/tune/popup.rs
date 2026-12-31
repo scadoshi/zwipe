@@ -20,23 +20,12 @@ pub const WRENCH: &str = "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77
 /// `components/LICENSE-LUCIDE`).
 pub const SCISSORS: &str = "M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M8.12 8.12 12 12M20 4 8.12 15.88M6 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6M14.8 14.8 20 20";
 
-/// The circling-back arrow for Skips, Lucide's `rotate-ccw` drawn as one path (ISC,
-/// `components/LICENSE-LUCIDE`).
-pub const CIRCLE_BACK: &str = "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5";
-
-/// The warning triangle for Problems, Lucide's `triangle-alert` drawn as one path (ISC,
-/// `components/LICENSE-LUCIDE`).
-pub const WARNING: &str =
-    "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01";
-
 /// The icon before a kind's label, in the popup's rows and wherever else the kind is offered.
 #[must_use]
 pub fn kind_icon(kind: Kind) -> &'static str {
     match kind {
         Kind::Cuts => SCISSORS,
         Kind::Adds => icons::PLUS,
-        Kind::Skips => CIRCLE_BACK,
-        Kind::Problems => WARNING,
     }
 }
 

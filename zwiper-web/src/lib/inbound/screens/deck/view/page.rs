@@ -453,7 +453,6 @@ pub fn DeckWidePage(
                             Kind::Adds => {
                                 navigator.push(Route::TuneAdds { deck_id });
                             }
-                            Kind::Skips | Kind::Problems => {}
                         },
                         // The button reads as noted at once; a press the server never heard of
                         // is offered again on the next visit.
