@@ -400,8 +400,12 @@ pub(crate) fn use_deck_editor(
                     }
                     return;
                 };
-                // A change made during the read may be missing from it.
-                if again && (components::writes_begun() != begun || bursts.peek().has_open()) {
+                // A change made during the read may be missing from it, and the deck on screen
+                // has it.
+                if *loaded.peek()
+                    && (components::writes_begun() != begun || bursts.peek().has_open())
+                {
+                    again = true;
                     continue;
                 }
                 let held = Zone::of_deck(&fetched);

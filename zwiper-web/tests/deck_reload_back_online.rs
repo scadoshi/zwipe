@@ -25,3 +25,24 @@ fn a_reload_that_failed_goes_again_back_online() {
     let (check, _) = online.split_once("reload.call(())").expect("the retry");
     assert!(check.contains("if *behind.peek()"), "{check}");
 }
+
+#[test]
+fn a_change_made_during_a_reread_stays_on_screen() {
+    let (_, reply) = EDITOR
+        .split_once("let Some(fetched) = fetched else {")
+        .expect("the deck's read");
+    let (checked, _) = reply
+        .split_once("entries.set(")
+        .expect("the reply is taken");
+    let (_, check) = checked
+        .split_once("// A change made during the read may be missing from it")
+        .expect("the check before it");
+    let (guard, _) = check.split_once("continue;").expect("it reads again");
+    assert!(
+        guard.contains("if *loaded.peek()") && !guard.contains("if again"),
+        "only a second read is checked:\n{guard}"
+    );
+    assert!(guard.contains("writes_begun() != begun"), "{guard}");
+    assert!(guard.contains("bursts.peek().has_open()"), "{guard}");
+    assert!(guard.contains("again = true;"), "{guard}");
+}
