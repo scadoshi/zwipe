@@ -280,17 +280,31 @@ impl Brief {
         }
     }
 
-    /// The brief `deck` would have with one copy of each of `cards` on its main board as well:
-    /// the deck as it was before those cards left it. `None` when one of them has no oracle id,
-    /// which a deck's card always has.
+    /// The brief `deck` would have with one copy more of each of `held` and one copy of each of
+    /// `gone`: the deck as it was before those copies left its main board. A card of `held` the
+    /// main board doesn't hold outside the command zone is passed over. `None` when a card of
+    /// `gone` has no oracle id, which a deck's card always has, or when a copy more is over what
+    /// a deck may hold.
     #[must_use]
     pub fn from_deck_with(
         deck: &Deck,
         play_rates: Option<&SynergyPayload>,
-        cards: Vec<Card>,
+        held: &[Uuid],
+        gone: &[Card],
     ) -> Option<Self> {
         let mut deck = deck.clone();
-        for card in cards {
+        for id in held {
+            let Some(entry) = deck.entries.iter_mut().find(|entry| {
+                entry.card.scryfall_data.id == *id
+                    && entry.deck_card.board.is_active()
+                    && !in_command_zone(&entry.card, &deck.command_zone_cards)
+            }) else {
+                continue;
+            };
+            let more = (*entry.deck_card.quantity).saturating_add(1);
+            entry.deck_card.quantity = Quantity::new(more).ok()?;
+        }
+        for card in gone {
             let deck_card = DeckCard {
                 deck_id: deck.deck_profile.id,
                 scryfall_data_id: card.scryfall_data.id,
@@ -301,6 +315,7 @@ impl Brief {
                 flagged: false,
                 finish: CardFinish::default(),
             };
+            let card = card.clone();
             deck.entries.push(DeckEntry { card, deck_card });
         }
         Some(Self::from_deck(&deck, play_rates))

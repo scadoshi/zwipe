@@ -282,6 +282,20 @@ impl Tune {
         assert!(status.is_success(), "remove {name}: {status} {body}");
     }
 
+    /// Sets how many copies of `name` the deck's main board holds.
+    async fn hold(&self, deck_id: Uuid, name: &str, copies: i32) {
+        let held = sqlx::query(
+            "UPDATE deck_cards SET quantity = $3 WHERE deck_id = $1 AND scryfall_data_id = $2",
+        )
+        .bind(deck_id)
+        .bind(self.id(name))
+        .bind(copies)
+        .execute(&self.pool)
+        .await
+        .unwrap();
+        assert_eq!(held.rows_affected(), 1, "the deck holds {name}");
+    }
+
     async fn move_to(&self, token: &str, deck_id: Uuid, name: &str, board: &str) {
         let route = update_deck_card_route(deck_id, self.id(name));
         let (status, body) = self
@@ -1794,6 +1808,99 @@ async fn a_deck_with_a_card_added_since_its_run_is_a_new_run(pool: PgPool) {
     assert_eq!(changed["outcome"], "running", "{changed}");
     assert_ne!(changed["run_id"], json!(run_id));
     assert_eq!(changed["runs_left"], 1);
+}
+
+/// The saved answer for a deck holding three copies of Charge, two of Stone and three of
+/// Sentinel that proposed Charge and Stone, as [`saved_cuts_of_charge_and_stone`] gives it.
+async fn saved_cuts_from_a_deck_with_copies(tune: &Tune, token: &str) -> (Uuid, Value) {
+    let deck_id = tune
+        .deck(token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.hold(deck_id, CHARGE, 3).await;
+    tune.hold(deck_id, STONE, 2).await;
+    tune.hold(deck_id, SENTINEL, 3).await;
+    tune.script(&[charge(), stone()], &[CHARGE, STONE]);
+    let (run_id, run) = tune.finished(token, deck_id).await;
+    let cuts = run.get("cuts").cloned().unwrap();
+    assert_eq!(cuts.as_array().map(Vec::len), Some(2), "{run}");
+    let saved = json!({
+        "outcome": "cuts",
+        "run_id": run_id,
+        "cuts": cuts,
+        "runs_left": 2,
+        "fresh": false,
+    });
+    (deck_id, saved)
+}
+
+#[sqlx::test]
+async fn a_deck_with_one_copy_less_of_its_runs_cuts_is_served_that_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (deck_id, saved) = saved_cuts_from_a_deck_with_copies(&tune, &token).await;
+
+    tune.hold(deck_id, CHARGE, 2).await;
+    let (_, one_less) = tune.cuts(&token, deck_id).await;
+    assert_eq!(one_less, saved, "one of three copies cut");
+
+    tune.hold(deck_id, STONE, 1).await;
+    let (_, two_less) = tune.cuts(&token, deck_id).await;
+    assert_eq!(two_less, saved, "two cards at one copy less");
+
+    tune.hold(deck_id, CHARGE, 3).await;
+    let (_, undone) = tune.cuts(&token, deck_id).await;
+    assert_eq!(undone, saved, "the first cut undone");
+
+    assert_eq!(tune.runs().await.len(), 1, "no run was stored");
+    assert_eq!(tune.status(&token).await["runs_left"], 2);
+}
+
+#[sqlx::test]
+async fn a_copy_cut_and_a_last_copy_cut_are_served_that_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.hold(deck_id, CHARGE, 3).await;
+    tune.script(&[charge(), stone()], &[CHARGE, STONE]);
+    let (run_id, _) = tune.finished(&token, deck_id).await;
+
+    tune.hold(deck_id, CHARGE, 2).await;
+    tune.remove(&token, deck_id, STONE).await;
+    let (_, again) = tune.cuts(&token, deck_id).await;
+    assert_eq!(again["outcome"], "cuts", "{again}");
+    assert_eq!(again["run_id"], json!(run_id));
+    assert_eq!(again["runs_left"], 2);
+    assert_eq!(tune.runs().await.len(), 1, "no run was stored");
+}
+
+#[sqlx::test]
+async fn a_deck_whose_copies_changed_any_other_way_is_a_new_run(pool: PgPool) {
+    // Each change starts from a run of its own, in an account of its own.
+    let tune = Tune::new(pool, default_limits()).await;
+    for (player, changes, why) in [
+        ("unnamed", vec![(SENTINEL, 2)], "a card the run never named"),
+        (
+            "both",
+            vec![(CHARGE, 2), (SENTINEL, 2)],
+            "a card the run never named, beside one it cut",
+        ),
+        ("twice", vec![(CHARGE, 1)], "two copies less of one cut"),
+        ("more", vec![(CHARGE, 4)], "a copy more of a cut"),
+    ] {
+        let (token, _) = tune.tuner(player).await;
+        let (deck_id, saved) = saved_cuts_from_a_deck_with_copies(&tune, &token).await;
+        for (name, copies) in changes {
+            tune.hold(deck_id, name, copies).await;
+        }
+        tune.script(&[stone()], &[STONE]);
+        let (_, run) = tune.finished(&token, deck_id).await;
+        assert_eq!(run["state"], "done", "{why}: {run}");
+        let (_, changed) = tune.cuts(&token, deck_id).await;
+        assert_ne!(changed["run_id"], saved["run_id"], "{why}");
+        assert_eq!(changed["runs_left"], 1, "{why}");
+    }
 }
 
 #[sqlx::test]

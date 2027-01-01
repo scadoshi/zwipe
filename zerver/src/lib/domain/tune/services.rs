@@ -10,7 +10,7 @@ use chrono::Utc;
 use regex::Regex;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
-use tokio::task::{JoinError, JoinSet};
+use tokio::task::{self, JoinError, JoinSet};
 use tokio::time;
 use uuid::Uuid;
 use zwipe_core::domain::deck::Deck;
@@ -220,8 +220,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     ///
     /// A finished run for the same deck in the same state, asked with the same prompt version
     /// and model, is served again and uses no run. A run already at work on it is named again.
-    /// So is a run of today whose deck differed from this one only by cards it proposed to cut
-    /// that have left the deck since: its whole list is served, the cards now gone included.
+    /// So is a run of today whose deck differed from this one only by one copy each of cards it
+    /// proposed to cut that have left the deck since: its whole list is served, those included.
     /// An account Tune isn't open to is answered [`CutsOutcome::Off`] before its deck is read.
     /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
     /// cut and uses no run. While the model's service is refusing calls, a deck with no answer
@@ -453,9 +453,10 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     }
 
     /// The newest run of today that saw this deck before the player took out cards it proposed:
-    /// the deck with one copy of each of the run's cuts it no longer holds put back has the
-    /// fingerprint the run was keyed by. A deck that changed any other way matches no run. A
-    /// card that can't be read back is logged and its run passed over.
+    /// the deck with one copy put back of some of the run's cuts has the fingerprint the run was
+    /// keyed by. A cut the deck no longer holds is always among those, and one it still holds may
+    /// have lost a copy or not, so each set of them is tried. A deck that changed any other way
+    /// matches no run. A card that can't be read back is logged and its run passed over.
     async fn run_before_its_cuts(
         &self,
         deck: &Deck,
@@ -464,26 +465,32 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         key: &RunKey,
     ) -> Result<Option<RunToday>, TuneError> {
         for run in self.repo.fetch_runs_today(key).await? {
-            let gone: ScryfallDataIds = run
+            let (held, gone): (Vec<Uuid>, Vec<Uuid>) = run
                 .cuts
                 .iter()
+                .take(MAX_CUTS)
                 .map(|cut| cut.scryfall_data_id)
-                .filter(|id| brief.cards.iter().all(|card| card.scryfall_data_id != *id))
-                .collect();
-            if gone.is_empty() {
-                continue;
-            }
-            let cards = match self.cards.fetch_cards(&gone).await {
-                Ok(cards) if cards.len() == gone.len() => cards,
-                Ok(_) => continue,
-                Err(e) => {
-                    tracing::warn!(run_id = %run.id, "tune: a cut card wasn't read back: {e}");
-                    continue;
+                .partition(|id| brief.cards.iter().any(|card| card.scryfall_data_id == *id));
+            let gone: ScryfallDataIds = gone.into_iter().collect();
+            let cards = if gone.is_empty() {
+                Vec::new()
+            } else {
+                match self.cards.fetch_cards(&gone).await {
+                    Ok(cards) if cards.len() == gone.len() => cards,
+                    Ok(_) => continue,
+                    Err(e) => {
+                        tracing::warn!(run_id = %run.id, "tune: a cut card wasn't read back: {e}");
+                        continue;
+                    }
                 }
             };
-            let before = Brief::from_deck_with(deck, play_rates, cards);
-            if before.is_some_and(|before| before.fingerprint() == run.fingerprint) {
-                return Ok(Some(run));
+            for held in sets_of(&held) {
+                let before = Brief::from_deck_with(deck, play_rates, &held, &cards);
+                if before.is_some_and(|before| before.fingerprint() == run.fingerprint) {
+                    return Ok(Some(run));
+                }
+                // A big deck's brief takes milliseconds to build and there may be 32 of them.
+                task::yield_now().await;
             }
         }
         Ok(None)
@@ -1784,6 +1791,15 @@ const REFILL_EFFORT: Effort = Effort::Medium;
 
 /// The effort of the refill of a shortlist's proposal, which is asked with no thinking.
 const SHORTLIST_REFILL_EFFORT: Effort = Effort::Low;
+
+/// Every set of `ids`, the empty one included, each in the order given.
+fn sets_of(ids: &[Uuid]) -> Vec<Vec<Uuid>> {
+    ids.iter().fold(vec![Vec::new()], |mut sets, id| {
+        let with_id: Vec<Vec<Uuid>> = sets.iter().map(|set| [&set[..], &[*id]].concat()).collect();
+        sets.extend(with_id);
+        sets
+    })
+}
 
 /// Whether an object out of a proposal's stream is a cut worth checking: it names a card and
 /// gives a reason.

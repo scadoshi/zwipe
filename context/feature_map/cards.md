@@ -100,7 +100,7 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 
 ## Cuts `cuts`
 
-Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in only. Opened from the deck page's wrench (shown only where the server says Tune is on) through the Workshop popup, whose `?` says AI is used and the deck's cards are sent to Anthropic, and whose foot says how many runs the day has left. Purpose: swipe through the few cards a Tune run says the deck would miss least, each with its reason. States: waiting (the reason's box says "Reading cards", "Picking cuts" or "Checking 2/6" over a ghost card, the swipe buttons off, the header's rule drawn as three progress steps), a card (its reason in a box over it, cut at three lines, with a thumbs up and a thumbs down under the words), failed ("Cuts didn't finish" and Retry), no runs left, paused, off and nothing to cut (one line and Back each), end ("3 cut" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page on web and goes to the deck list in the app). Leaving with a run under way or cuts undecided comes back to the same run.
+Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in only. Opened from the deck page's wrench (shown only where the server says Tune is on) through the Workshop popup, whose `?` says AI is used and the deck's cards are sent to an AI provider, and whose foot says how many runs the day has left. Purpose: swipe through the few cards a Tune run says the deck would miss least, each with its reason. States: waiting (the reason's box says "Reading cards", "Picking cuts" or "Checking 2/6" over a ghost card, the swipe buttons off, the header's rule drawn as three progress steps), a card (its reason in a box over it, cut at three lines, with a thumbs up and a thumbs down under the words), failed ("Cuts didn't finish" and Retry), no runs left, paused, off and nothing to cut (one line and Back each), end ("3 cut" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page on web and goes to the deck list in the app). Leaving with a run under way or cuts undecided comes back to the same run.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ Routes: web `/decks/:deck_id/adds`; app `/deck/tune/adds/:deck_id`. Signed in on
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
-| adds.hint | `?` hint button | Opens the page's hint: the swipes, and that the reasons are written by AI from the deck's cards, which are sent to Anthropic | both | - |
+| adds.hint | `?` hint button | Opens the page's hint: the swipes, and that the reasons are written by AI from the deck's cards, which are sent to an AI provider | both | - |
 | adds.swipe.right | Swipe right, right arrow or Add | Adds the card to the deck, as Add's right swipe does | both | - |
 | adds.swipe.left | Swipe left, left arrow or Skip | Skips the card and shows the next add. Nothing is written to the deck | both | - |
 | adds.swipe.down | Swipe down, down arrow or Undo | Undoes the newest decision of this visit | both | - |
