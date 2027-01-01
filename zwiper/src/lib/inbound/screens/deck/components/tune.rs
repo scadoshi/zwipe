@@ -1,7 +1,7 @@
-//! The deck page's way into Tune: the wrench in its docks and the popup it opens.
+//! The deck page's way into Tune: the Workshop button in its docks and the popup it opens.
 //!
 //! The deck page asks the server once how Tune stands and shares the answer, so the Profile's
-//! dock and the Cards' dock each draw a wrench that opens the page's one popup.
+//! dock and the Cards' dock each draw a Workshop button that opens the page's one popup.
 
 use components::tune::{TuneButton, TunePopup};
 use dioxus::prelude::*;
@@ -23,13 +23,13 @@ pub(crate) struct TuneDock {
     want_more: Callback<()>,
 }
 
-/// The status a wrench shows for: none until the server says Tune is on.
+/// The status a Workshop button shows for: none until the server says Tune is on.
 fn shown(status: Option<HttpTuneStatus>) -> Option<HttpTuneStatus> {
     status.filter(|status| status.enabled)
 }
 
 /// Asks the server how Tune stands, once per mount, and shares the answer with the page's
-/// [`TuneWrench`]es and its [`TuneDockPopup`]. A failed ask leaves no wrench and says nothing.
+/// [`TuneDockButton`]es and its [`TuneDockPopup`]. A failed ask leaves no button and says nothing.
 pub(crate) fn use_tune_dock(authed: Authed) -> TuneDock {
     let open = use_signal(|| false);
     let mut status = use_signal(|| None);
@@ -60,10 +60,10 @@ pub(crate) fn use_tune_dock(authed: Authed) -> TuneDock {
     })
 }
 
-/// The wrench in a deck dock. Draws nothing until the server says Tune is on, or outside a deck
+/// The Workshop button in a deck dock. Draws nothing until the server says Tune is on, or outside a deck
 /// page.
 #[component]
-pub(crate) fn TuneWrench() -> Element {
+pub(crate) fn TuneDockButton() -> Element {
     let Some(dock) = try_use_context::<TuneDock>() else {
         return rsx! {};
     };
@@ -74,7 +74,7 @@ pub(crate) fn TuneWrench() -> Element {
     }
 }
 
-/// The deck page's Tune popup, which grows out of whichever [`TuneWrench`] was pressed. Cuts
+/// The deck page's Tune popup, which grows out of whichever [`TuneDockButton`] was pressed. Cuts
 /// opens the Cuts screen for `deck_id` and Adds opens the Adds screen.
 #[component]
 pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
@@ -115,7 +115,7 @@ mod tests {
         needs_verified_email: false,
     };
 
-    /// A dock holding a wrench, on a page whose Tune stands as `status`.
+    /// A dock holding a Workshop button, on a page whose Tune stands as `status`.
     fn dock_html(status: Option<HttpTuneStatus>) -> String {
         #[component]
         fn Page(status: Option<HttpTuneStatus>) -> Element {
@@ -128,7 +128,7 @@ mod tests {
                 want_more,
             });
             rsx! {
-                TuneWrench {}
+                TuneDockButton {}
             }
         }
         let mut dom = VirtualDom::new_with_props(Page, PageProps { status });
@@ -137,16 +137,16 @@ mod tests {
     }
 
     #[test]
-    fn the_wrench_shows_only_once_the_server_says_tune_is_on() {
-        let wrench = format!(r#"data-action="{TUNE_ACTION}""#);
-        assert!(dock_html(Some(ON)).contains(&wrench));
+    fn the_workshop_button_shows_only_once_the_server_says_tune_is_on() {
+        let button = format!(r#"data-action="{TUNE_ACTION}""#);
+        assert!(dock_html(Some(ON)).contains(&button));
         // Runs left and a pause don't hide it: the popup says so.
         let spent = HttpTuneStatus {
             runs_left: 0,
             paused: true,
             ..ON
         };
-        assert!(dock_html(Some(spent)).contains(&wrench));
+        assert!(dock_html(Some(spent)).contains(&button));
         let off = HttpTuneStatus {
             enabled: false,
             ..ON
@@ -180,8 +180,8 @@ mod tests {
     }
 
     #[test]
-    fn a_dock_outside_a_deck_page_has_no_wrench() {
-        let mut dom = VirtualDom::new(|| rsx! { TuneWrench {} });
+    fn a_dock_outside_a_deck_page_has_no_workshop_button() {
+        let mut dom = VirtualDom::new(|| rsx! { TuneDockButton {} });
         dom.rebuild_in_place();
         assert_eq!(dioxus_ssr::render(&dom), "");
     }

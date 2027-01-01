@@ -47,7 +47,7 @@ use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 /// The screen's title.
 pub const TITLE: &str = "Cuts";
 
-/// The popup the deck page's wrench opens, and its title.
+/// The popup the deck page's Workshop button opens, and its title.
 pub const TUNE: &str = "Workshop";
 
 /// A kind of Tune run, each a row of the popup.

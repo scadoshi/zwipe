@@ -1,4 +1,4 @@
-//! Tune: the popup the deck page's wrench opens, and the parts of the Cuts screen both clients
+//! Tune: the popup the deck page's Workshop button opens, and the parts of the Cuts screen both clients
 //! draw (the die that counts the day's runs, the reason's box with the Profile's charts and the questions a thumbs down asks, and the header's progress rule).
 
 mod cuts_end;
@@ -13,7 +13,7 @@ mod reason_charts;
 pub use self::cuts_end::CutsEnd;
 pub use self::cuts_stop::{CutsDown, CutsNoCuts, CutsStop, CutsStopped};
 pub use self::die::{Die, use_reset};
-pub use self::popup::{SCISSORS, TUNE_ACTION, TuneButton, TunePopup, WRENCH, kind_icon};
+pub use self::popup::{HAMMER_WRENCH, SCISSORS, TUNE_ACTION, TuneButton, TunePopup, kind_icon};
 pub use self::progress_rule::{ProgressRule, RUN_STEPS};
 pub use self::reason::{REASON_ACTION, ReasonBubble, ReasonModal, THUMBS_DOWN, THUMBS_UP};
 pub use self::reason_box::{ReasonBox, ReasonGhost};

@@ -89,10 +89,10 @@ fn every_icon_path_constant_closes_each_of_its_shapes() {
         "CART",
         "FLAG_ON",
         "FOIL_ICON",
+        "HAMMER_WRENCH",
         "MINUS",
         "SETS_GLYPH",
         "THUMBS_UP",
-        "WRENCH",
         STROKED,
     ] {
         assert!(seen.iter().any(|s| s == name), "{name} is read: {seen:?}");

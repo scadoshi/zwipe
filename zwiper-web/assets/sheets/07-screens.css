@@ -4822,7 +4822,7 @@ img.card-ghost {
 }
 
 /* ---- Tune (components::tune) ----
-   The popup the deck dock's wrench opens: a popout with a title, a column of
+   The popup the deck dock's Workshop button opens: a popout with a title, a column of
    full-width buttons and the runs line under them. */
 .tune-backdrop {
     z-index: var(--overlay-z, 240);

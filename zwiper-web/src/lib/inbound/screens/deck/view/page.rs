@@ -193,7 +193,7 @@ pub fn DeckWidePage(
     };
     // The Card targets drawer over the page. A save lands on the profile the panel reads.
     let authed = use_authed();
-    // Whether Tune can run, and how many runs the day has left: the dock has no wrench until
+    // Whether Tune can run, and how many runs the day has left: the dock has no Workshop button until
     // the server says it is on.
     let tune_status = use_resource(move || async move {
         authed

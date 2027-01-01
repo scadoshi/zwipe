@@ -1,4 +1,4 @@
-//! The Tune popup and the wrench that opens it.
+//! The Tune popup and the Workshop button that opens it.
 
 use dioxus::prelude::*;
 use orangui::{InfoButton, use_overlay_back_action};
@@ -10,11 +10,12 @@ use crate::icons::{self, DockIcon};
 use crate::popout::{Align, Popout, use_popout};
 use crate::tune::die::{Die, use_reset};
 
-/// The `data-action` the wrench carries, which the popup grows out of.
+/// The `data-action` the Workshop button carries, which the popup grows out of.
 pub const TUNE_ACTION: &str = "tune";
 
-/// The wrench icon, open at the front and closed at the back, as a filled shape.
-pub const WRENCH: &str = "M12.73 6.27C12.73 3.51 14.97 1.27 17.73 1.27C18.43 1.27 19.1 1.42 19.71 1.68L15.92 5.46Q14.62 6.77 15.92 8.08Q17.23 9.38 18.54 8.08L22.32 4.29C22.58 4.9 22.73 5.57 22.73 6.27C22.73 9.03 20.49 11.27 17.73 11.27C17.08 11.27 16.47 11.15 15.9 10.93L10.89 15.94C11.04 16.39 11.13 16.87 11.13 17.37C11.13 19.86 9.11 21.87 6.63 21.87C4.14 21.87 2.13 19.86 2.13 17.37C2.13 14.89 4.14 12.87 6.63 12.87C7.13 12.87 7.61 12.96 8.06 13.11L13.07 8.1C12.85 7.53 12.73 6.92 12.73 6.27ZM4.73 17.37C4.73 18.42 5.58 19.27 6.63 19.27C7.68 19.27 8.53 18.42 8.53 17.37C8.53 16.32 7.68 15.47 6.63 15.47C5.58 15.47 4.73 16.32 4.73 17.37Z";
+/// The crossed hammer and wrench, Material Design Icons' `hammer-wrench` (Apache 2.0,
+/// `components/LICENSE-MDI`), for Workshop.
+pub const HAMMER_WRENCH: &str = "M13.78 15.3L19.78 21.3L21.89 19.14L15.89 13.14L13.78 15.3ZM17.5 10.1C17.11 10.1 16.69 10.05 16.36 9.91L4.97 21.25L2.86 19.14L10.27 11.74L8.5 9.96L7.78 10.66L6.33 9.25V12.11L5.63 12.81L2.11 9.25L2.81 8.55H5.62L4.22 7.14L7.78 3.58C8.95 2.41 10.83 2.41 12 3.58L9.89 5.74L11.3 7.14L10.59 7.85L12.38 9.63L14.2 7.75C14.06 7.42 14 7 14 6.63C14 4.66 15.56 3.11 17.5 3.11C18.09 3.11 18.61 3.25 19.08 3.53L16.41 6.2L17.91 7.7L20.58 5.03C20.86 5.5 21 6 21 6.63C21 8.55 19.45 10.1 17.5 10.1Z";
 
 /// The scissors icon for Cuts, Lucide's `scissors` as a filled shape (ISC,
 /// `components/LICENSE-LUCIDE`).
@@ -29,8 +30,8 @@ pub fn kind_icon(kind: Kind) -> &'static str {
     }
 }
 
-/// The popup, as the popout shell runs it: it grows out of the wrench, lined up on its right
-/// edge. The click-away layer and a choice close it.
+/// The popup, as the popout shell runs it: it grows out of the Workshop button, lined up on
+/// its right edge. The click-away layer and a choice close it.
 const POPUP: Popout = Popout {
     id: "tune-popup",
     action: TUNE_ACTION,
@@ -42,7 +43,8 @@ const POPUP: Popout = Popout {
     focus: ".tune-list > button",
 };
 
-/// The wrench in a dock, which opens the [`TunePopup`] sharing `open`, and is lit while it is.
+/// The Workshop button in a dock, the hammer and wrench: it opens the [`TunePopup`] sharing
+/// `open`, and is lit while it is.
 #[component]
 pub fn TuneButton(open: Signal<bool>) -> Element {
     rsx! {
@@ -54,7 +56,7 @@ pub fn TuneButton(open: Signal<bool>) -> Element {
             "aria-haspopup": "dialog",
             "aria-expanded": "{open()}",
             onclick: move |_| open.set(true),
-            DockIcon { path: WRENCH }
+            DockIcon { path: HAMMER_WRENCH }
         }
     }
 }
@@ -180,7 +182,16 @@ mod tests {
     }
 
     #[test]
-    fn the_wrench_is_lit_only_while_its_popup_is_open() {
+    fn the_workshop_button_draws_the_hammer_and_wrench_with_its_license_beside_it() {
+        assert!(render(false).contains(HAMMER_WRENCH));
+        let notice = include_str!("../../LICENSE-MDI");
+        for part in ["HAMMER_WRENCH", "Pictogrammers", "Apache License"] {
+            assert!(notice.contains(part), "{part} in the notice");
+        }
+    }
+
+    #[test]
+    fn the_workshop_button_is_lit_only_while_its_popup_is_open() {
         let shut = render(false);
         assert!(!shut.contains("action-dock-on"), "{shut}");
         assert!(shut.contains(r#"aria-expanded="false""#), "{shut}");

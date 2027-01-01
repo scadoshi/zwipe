@@ -42,7 +42,7 @@ use super::components::budget_pick::BudgetPicks;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
-use super::components::tune::{TuneDockPopup, TuneWrench, use_tune_dock};
+use super::components::tune::{TuneDockButton, TuneDockPopup, use_tune_dock};
 use super::export::ExportDeckDrawer;
 use super::import::ImportDeckDrawer;
 use super::missing_deck;
@@ -775,7 +775,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     };
     #[cfg(test)]
     tests::PAGE.set(Some(driver));
-    // The wrench in this dock and in the Cards' dock, and the popup either opens.
+    // The Workshop button in this dock and in the Cards' dock, and the popup either opens.
     use_tune_dock(driver.authed);
     // First-deck tour: opens once per account, on a visit the Cards have no
     // hint of their own for; the header "?" reopens it on demand.
@@ -1183,7 +1183,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 div {
                     class: "action-dock action-dock-right content-enter-delayed",
                     "inert": profile_covered.then_some(""),
-                    TuneWrench {}
+                    TuneDockButton {}
                     button {
                         class: "action-dock-btn",
                         "aria-label": deck_view::EDIT,
