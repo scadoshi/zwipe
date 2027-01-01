@@ -34,6 +34,7 @@ use crate::domain::tune::models::{
     MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
     RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
+use crate::domain::tune::pace::{Clock, Watch};
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
     NoAnswer, Operator, Thinking, TuneRepository,
@@ -68,6 +69,7 @@ pub struct Service<R, D, C, A> {
     audience: Audience,
     breaker: Arc<Breaker>,
     operator: Option<Operator>,
+    watch: Watch,
 }
 
 impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Service<R, D, C, A> {
@@ -103,13 +105,36 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             audience,
             breaker: Arc::new(Breaker::new(down_for)),
             operator,
+            watch: Watch::new(limits, audience),
         }
+    }
+
+    /// The same service mailing `owner`, when there is one, the first time in a UTC day that
+    /// the free daily runs fall to one and to none. With nobody to mail the fall is only logged.
+    #[must_use]
+    pub fn with_pace_alerts(mut self, owner: Option<Operator>) -> Self {
+        self.watch = self.watch.with_owner(owner);
+        self
+    }
+
+    /// The same service reading the day from `clock`, for the runs an account has left and for
+    /// the free daily runs falling.
+    #[must_use]
+    pub fn with_clock(mut self, clock: Clock) -> Self {
+        self.watch = self.watch.with_clock(clock);
+        self
+    }
+
+    /// Takes a fall of today's free runs from before this process as already told. For the
+    /// start of the server, so a restart doesn't mail the owner again.
+    pub async fn note_pace_at_start(&self) {
+        self.watch.note_start(&self.repo).await;
     }
 
     /// The limits `user_id` runs under, or `None` when Tune isn't open to the account. A live
     /// grant's own daily number stands in for the free one; a grant with no number, and an
-    /// account with no grant under [`Audience::Everyone`], get the free one. The monthly cap is
-    /// everyone's.
+    /// account with no grant under [`Audience::Everyone`], get the free one. Only the last one's
+    /// falls when the day's spending runs ahead. The monthly cap is everyone's.
     async fn limits_of(&self, user_id: Uuid) -> Result<Option<Limits>, TuneError> {
         let grant = self
             .access
@@ -117,11 +142,12 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             .await
             .map_err(|access::ports::AccessError::Database(e)| TuneError::Database(e))?;
         Ok(match (grant, self.audience) {
-            (Some(grant), Audience::Granted | Audience::Everyone) => Some(
-                grant
-                    .daily_runs
-                    .map_or(self.limits, |runs| self.limits.with_daily_runs(runs.get())),
-            ),
+            (Some(grant), Audience::Granted | Audience::Everyone) => {
+                Some(grant.daily_runs.map_or_else(
+                    || self.limits.for_grant(),
+                    |runs| self.limits.with_daily_runs(runs.get()),
+                ))
+            }
             (None, Audience::Everyone) => Some(self.limits),
             (None, Audience::Granted) => None,
         })
@@ -148,7 +174,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         let Some(limits) = self.limits_of(user_id).await? else {
             return Ok(OFF);
         };
-        let used = self.repo.fetch_used(user_id).await?;
+        let used = self.repo.fetch_used_at(user_id, self.watch.now()).await?;
         Ok(TuneStatus {
             enabled: true,
             runs_left: used.runs_left(limits),
@@ -174,14 +200,15 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         let Some(limits) = self.limits_of(user_id).await? else {
             return Err(TuneError::Closed);
         };
-        if self.repo.fetch_used(user_id).await?.runs_left(limits) > 0 {
+        let used = self.repo.fetch_used_at(user_id, self.watch.now()).await?;
+        if used.runs_left(limits) > 0 {
             return Err(TuneError::Closed);
         }
         if self.repo.record_want_more(user_id).await? {
             tracing::info!(
                 event = "tune_want_more",
                 %user_id,
-                daily_runs = limits.daily_runs,
+                daily_runs = used.runs_a_day(limits),
                 "an account asked for more Tune runs"
             );
         }
@@ -409,6 +436,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             },
             breaker: Arc::clone(&self.breaker),
             operator: self.operator.clone(),
+            watch: self.watch.clone(),
         };
         // A task of its own, so a request dropped as the run is stored can't leave it unstarted.
         let starting = tokio::spawn(run.start_reserved(brief, key, limits));
@@ -557,7 +585,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
 
     /// Fresh runs `user_id` has left today under `limits`.
     async fn runs_left(&self, user_id: Uuid, limits: Limits) -> Result<u32, TuneError> {
-        let used = self.repo.fetch_used(user_id).await?;
+        let used = self.repo.fetch_used_at(user_id, self.watch.now()).await?;
         Ok(used.runs_left(limits))
     }
 
@@ -637,6 +665,7 @@ struct Run<R, C> {
     arm: Arm,
     breaker: Arc<Breaker>,
     operator: Option<Operator>,
+    watch: Watch,
 }
 
 /// What a request for a run works with once Tune is on for its account and its deck is read.
@@ -835,7 +864,10 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         key: RunKey,
         limits: Limits,
     ) -> Result<Reservation, anyhow::Error> {
-        let reservation = self.repo.reserve_run(self.id, &key, limits).await?;
+        let reservation = self
+            .repo
+            .reserve_run_at(self.id, &key, limits, self.watch.now())
+            .await?;
         if matches!(reservation, Reservation::Reserved) {
             tokio::spawn(async move { self.finish(&brief).await });
         }
@@ -844,7 +876,8 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
 
     /// Does the run and logs how it ended. A run still at work after [`RUN_BUDGET`] is stopped
     /// and stored as failed with what its calls used, the ones still out by what they have
-    /// reported; the cuts already stored stay.
+    /// reported; the cuts already stored stay. Once the run's cost is stored the owner is told if
+    /// it made the free daily runs fall.
     async fn finish(self, brief: &Brief) {
         let mut work = Work::default();
         let within = time::timeout(RUN_BUDGET, self.work(brief, &mut work)).await;
@@ -862,6 +895,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                 tracing::error!(event = "tune_run_failed", run_id = %self.id, "{error:#}");
             }
         }
+        self.watch.check(&self.repo).await;
     }
 
     /// The run itself, by what it is for. The run is stored as finished with what it has to

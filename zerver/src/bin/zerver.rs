@@ -87,6 +87,10 @@ async fn run() -> anyhow::Result<()> {
     }
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
     let advisor = tune_advisor(config.tune.anthropic_api_key.as_ref(), config.tune.scripted);
+    let pace_owner = config.tune.alert_email.map(|address| Operator {
+        sender: Arc::<Resend>::clone(&resend),
+        address,
+    });
     let tune_service = tune::services::Service::new(
         db.clone(),
         deck_service.clone(),
@@ -109,8 +113,10 @@ async fn run() -> anyhow::Result<()> {
             sender: resend,
             address,
         }),
-    );
+    )
+    .with_pace_alerts(pace_owner);
     tune_service.fail_lost_runs().await;
+    tune_service.note_pace_at_start().await;
     // On its own task: the server takes requests while the cards Adds picks from are read.
     let warming = tune_service.clone();
     tokio::spawn(async move { warming.warm_adds().await });

@@ -19,6 +19,7 @@ pub mod groups;
 pub mod meter;
 pub mod models;
 pub mod notes;
+pub mod pace;
 pub mod ports;
 pub mod pricing;
 pub mod prompt;

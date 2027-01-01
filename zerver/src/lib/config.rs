@@ -132,6 +132,9 @@ const TUNE_DOWN_SECONDS_DEFAULT: u32 = 300;
 /// Environment variable key for the address that hears of the day's first such refusal.
 const TUNE_OPERATOR_EMAIL_KEY: &str = "TUNE_OPERATOR_EMAIL";
 
+/// Environment variable key for the address that hears when the free daily runs fall.
+const TUNE_ALERT_EMAIL_KEY: &str = "TUNE_ALERT_EMAIL";
+
 /// Environment variable key for which advisor Tune asks. Unset, it is the real model.
 const TUNE_VERIFY_KEY: &str = "TUNE_VERIFY";
 
@@ -229,6 +232,9 @@ pub struct TuneConfig {
     /// Where the first such refusal of a UTC day is mailed (`TUNE_OPERATOR_EMAIL`). `None` when
     /// unset or blank: nothing is mailed.
     pub operator_email: Option<String>,
+    /// Where it is mailed that spending ran ahead and the free daily runs fell
+    /// (`TUNE_ALERT_EMAIL`). `None` when unset or blank: the fall is only logged.
+    pub alert_email: Option<String>,
 }
 
 /// Redacted: the API key is a secret.
@@ -248,6 +254,7 @@ impl std::fmt::Debug for TuneConfig {
             .field("scripted", &self.scripted)
             .field("down_for", &self.down_for)
             .field("operator_email", &self.operator_email)
+            .field("alert_email", &self.alert_email)
             .finish()
     }
 }
@@ -359,6 +366,7 @@ impl TuneConfig {
                 TUNE_DOWN_SECONDS_DEFAULT,
             )?)),
             operator_email: set(TUNE_OPERATOR_EMAIL_KEY),
+            alert_email: set(TUNE_ALERT_EMAIL_KEY),
         })
     }
 }
@@ -1059,6 +1067,18 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("TUNE_DOWN_SECONDS"), "{err}");
+    }
+
+    #[test]
+    fn the_pace_alert_goes_to_nobody_unless_it_is_set() {
+        let tune = TuneConfig::from_vars_in(vars(&[]), true).unwrap();
+        assert_eq!(tune.alert_email, None);
+        let tune = TuneConfig::from_vars_in(vars(&[("TUNE_ALERT_EMAIL", " ")]), true).unwrap();
+        assert_eq!(tune.alert_email, None, "blank is unset");
+        let pairs = [("TUNE_ALERT_EMAIL", "owner@example.com")];
+        let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
+        assert_eq!(tune.alert_email.as_deref(), Some("owner@example.com"));
+        assert_eq!(tune.operator_email, None, "the two are set apart");
     }
 
     #[test]

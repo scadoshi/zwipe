@@ -10,6 +10,7 @@ use zwipe_core::http::contracts::tune::{
 };
 
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
+use crate::domain::tune::pace::Spend;
 use crate::domain::tune::ports::{AdvisorError, Checking, Efforts};
 
 /// How long one model call of a run may take. No request waits on a call, so this only bounds
@@ -73,22 +74,43 @@ pub struct Limits {
     pub daily_runs: u32,
     /// What every account's runs together may cost per UTC month, in millionths of a US dollar.
     pub monthly_micro_usd: i64,
+    /// Whose number `daily_runs` is.
+    pub runs_from: RunsFrom,
+}
+
+/// Where an account's daily runs come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RunsFrom {
+    /// The free number, which falls when a day's spending runs ahead ([`pace`](crate::domain::tune::pace)).
+    Free,
+    /// A grant, whose account keeps its number whatever the day costs.
+    Grant,
 }
 
 impl Limits {
-    /// Limits of `daily_runs` a day and `monthly_usd` whole US dollars a month.
+    /// Limits of `daily_runs` free runs a day and `monthly_usd` whole US dollars a month.
     #[must_use]
     pub fn new(daily_runs: u32, monthly_usd: u32) -> Self {
         Self {
             daily_runs,
             monthly_micro_usd: i64::from(monthly_usd).saturating_mul(1_000_000),
+            runs_from: RunsFrom::Free,
         }
     }
 
     /// These limits with `daily_runs` a day, as an account's grant sets it.
     #[must_use]
     pub fn with_daily_runs(self, daily_runs: u32) -> Self {
-        Self { daily_runs, ..self }
+        Self { daily_runs, ..self }.for_grant()
+    }
+
+    /// These limits for an account with a grant, which keeps its daily runs.
+    #[must_use]
+    pub fn for_grant(self) -> Self {
+        Self {
+            runs_from: RunsFrom::Grant,
+            ..self
+        }
     }
 }
 
@@ -140,27 +162,40 @@ pub struct Settings {
 pub struct UsedSoFar {
     /// The account's runs this UTC day that count: finished ones, and ones still running.
     pub runs_today: u32,
-    /// What every account's runs this UTC month cost, in millionths of a US dollar.
-    pub month_micro_usd: i64,
+    /// What every account's runs cost, this UTC day and month.
+    pub spend: Spend,
 }
 
 impl UsedSoFar {
+    /// Runs the account gets today under `limits`: fewer than the free number while the day's
+    /// spending runs ahead, and a grant's number always.
+    #[must_use]
+    pub fn runs_a_day(&self, limits: Limits) -> u32 {
+        match limits.runs_from {
+            RunsFrom::Free => self
+                .spend
+                .pace(limits.monthly_micro_usd)
+                .runs(limits.daily_runs),
+            RunsFrom::Grant => limits.daily_runs,
+        }
+    }
+
     /// Runs the account has left today under `limits`.
     #[must_use]
     pub fn runs_left(&self, limits: Limits) -> u32 {
-        limits.daily_runs.saturating_sub(self.runs_today)
+        self.runs_a_day(limits).saturating_sub(self.runs_today)
     }
 
     /// Runs the account has used today under `limits`, never more than it gets a day.
     #[must_use]
     pub fn runs_used(&self, limits: Limits) -> u32 {
-        self.runs_today.min(limits.daily_runs)
+        self.runs_today.min(self.runs_a_day(limits))
     }
 
     /// Whether the month's spend has reached the cap in `limits`.
     #[must_use]
     pub fn paused(&self, limits: Limits) -> bool {
-        self.month_micro_usd >= limits.monthly_micro_usd
+        self.spend.month_micro_usd >= limits.monthly_micro_usd
     }
 }
 

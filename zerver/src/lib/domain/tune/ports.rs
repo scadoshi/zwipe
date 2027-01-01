@@ -4,6 +4,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 use uuid::Uuid;
@@ -16,6 +17,7 @@ use crate::domain::tune::models::{
     CheckedAnswer, Failure, KeyedRun, Limits, Progress, RatedCut, Rating, Reservation, RunKey,
     RunToday, RunView, TokenUsage, UsedSoFar,
 };
+use crate::domain::tune::pace::DayReport;
 
 /// One question for a model.
 #[derive(Debug, Clone, PartialEq)]
@@ -181,7 +183,7 @@ impl AdvisorError {
     }
 }
 
-/// Who hears that the model's service is refusing Tune, and how.
+/// Who Tune mails about its own state, and how.
 #[derive(Debug, Clone)]
 pub struct Operator {
     /// Sends the email.
@@ -233,13 +235,28 @@ pub trait DeckAdvisor: std::fmt::Debug + Send + Sync + 'static {
 
 /// Where Tune's runs and what players did with them are kept.
 pub trait TuneRepository: Clone + Send + Sync + 'static {
-    /// What `user_id` has run today and what every account's runs cost this month, both by UTC.
-    /// A run still pending counts toward today until it is older than
+    /// What `user_id` has run on the UTC day of `now`, and what every account's runs cost that
+    /// day and that month. A run still pending counts toward the day until it is older than
     /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT), then no longer.
+    fn fetch_used_at(
+        &self,
+        user_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> impl Future<Output = Result<UsedSoFar, anyhow::Error>> + Send;
+
+    /// [`TuneRepository::fetch_used_at`] by the system's clock.
     fn fetch_used(
         &self,
         user_id: Uuid,
-    ) -> impl Future<Output = Result<UsedSoFar, anyhow::Error>> + Send;
+    ) -> impl Future<Output = Result<UsedSoFar, anyhow::Error>> + Send {
+        self.fetch_used_at(user_id, Utc::now())
+    }
+
+    /// What the runs of the UTC day of `now` came to, across every account.
+    fn fetch_day_report(
+        &self,
+        now: DateTime<Utc>,
+    ) -> impl Future<Output = Result<DayReport, anyhow::Error>> + Send;
 
     /// The newest run with `key` that can be served again: a finished one, or one still running
     /// and no older than [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT).
@@ -267,13 +284,25 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
     /// Stores run `run_id` with `key` as pending, unless a run with `key` is already at work,
     /// the month's cap is reached, or the account has no runs left under `limits`. An account's
     /// reservations are taken one at a time, so two requests at once can't both take the last
-    /// run or start two runs on one deck.
+    /// run or start two runs on one deck. The account's runs left are the ones
+    /// [`TuneRepository::fetch_used_at`] reads at `now`.
+    fn reserve_run_at(
+        &self,
+        run_id: Uuid,
+        key: &RunKey,
+        limits: Limits,
+        now: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Reservation, anyhow::Error>> + Send;
+
+    /// [`TuneRepository::reserve_run_at`] by the system's clock.
     fn reserve_run(
         &self,
         run_id: Uuid,
         key: &RunKey,
         limits: Limits,
-    ) -> impl Future<Output = Result<Reservation, anyhow::Error>> + Send;
+    ) -> impl Future<Output = Result<Reservation, anyhow::Error>> + Send {
+        self.reserve_run_at(run_id, key, limits, Utc::now())
+    }
 
     /// Stores how far pending run `run_id` has come, and with `answer` the cuts that have passed
     /// so far. A count never goes down and a stage never goes back, whatever `progress` holds.

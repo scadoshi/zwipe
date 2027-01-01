@@ -2,6 +2,7 @@
 
 pub mod pool;
 
+use chrono::{DateTime, Utc};
 use sqlx::types::Json;
 use sqlx::{query, query_scalar};
 use uuid::Uuid;
@@ -14,6 +15,7 @@ use crate::domain::tune::models::{
     CheckedAnswer, Failure, Feature, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
     Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
+use crate::domain::tune::pace::{self, DayReport, Spend};
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::card::REMOVAL_TTL_DAYS;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -60,8 +62,13 @@ fn run_limit_secs() -> f64 {
     RUN_LIMIT.as_secs_f64()
 }
 
-/// What `user_id` has run today and what every run cost this month, on `executor`.
-async fn used<'c, E>(executor: E, user_id: Uuid) -> Result<UsedSoFar, sqlx::Error>
+/// What `user_id` has run on the UTC day of `now`, and what every run cost that day and month, on
+/// `executor`.
+async fn used<'c, E>(
+    executor: E,
+    user_id: Uuid,
+    now: DateTime<Utc>,
+) -> Result<UsedSoFar, sqlx::Error>
 where
     E: sqlx::Executor<'c, Database = sqlx::Postgres>,
 {
@@ -69,28 +76,72 @@ where
         r#"SELECT
                (SELECT COUNT(*) FROM tune_runs
                  WHERE user_id = $1
-                   AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                   AND created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
                    AND (status = 'ok'
                         OR (status = 'pending'
-                            AND created_at > now() - make_interval(secs => $2)))
+                            AND created_at > $3::timestamptz - make_interval(secs => $2)))
                ) AS "runs_today!",
-               (SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM tune_runs
-                 WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
-               ) AS "month_micro_usd!""#,
+               COALESCE(SUM(cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
+               COALESCE(SUM(cost_micro_usd) FILTER (
+                   WHERE created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+               ), 0)::BIGINT AS "day_micro_usd!"
+           FROM tune_runs
+           WHERE created_at >= date_trunc('month', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
         user_id,
         run_limit_secs(),
+        now,
     )
     .fetch_one(executor)
     .await?;
     Ok(UsedSoFar {
         runs_today: u32::try_from(row.runs_today).unwrap_or(u32::MAX),
-        month_micro_usd: row.month_micro_usd,
+        spend: Spend {
+            day_micro_usd: row.day_micro_usd,
+            month_micro_usd: row.month_micro_usd,
+            days_left: pace::days_left(now.date_naive()),
+        },
     })
 }
 
 impl TuneRepository for Postgres {
-    async fn fetch_used(&self, user_id: Uuid) -> Result<UsedSoFar, anyhow::Error> {
-        Ok(used(&self.pool, user_id).await?)
+    async fn fetch_used_at(
+        &self,
+        user_id: Uuid,
+        now: DateTime<Utc>,
+    ) -> Result<UsedSoFar, anyhow::Error> {
+        Ok(used(&self.pool, user_id, now).await?)
+    }
+
+    async fn fetch_day_report(&self, now: DateTime<Utc>) -> Result<DayReport, anyhow::Error> {
+        let row = query!(
+            r#"WITH day AS (
+                   SELECT date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start
+               )
+               SELECT COALESCE(SUM(r.cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
+                      COALESCE(SUM(r.cost_micro_usd)
+                          FILTER (WHERE r.created_at >= day.start), 0)::BIGINT AS "day_micro_usd!",
+                      COUNT(DISTINCT r.user_id)
+                          FILTER (WHERE r.created_at >= day.start) AS "accounts!",
+                      COUNT(DISTINCT r.user_id)
+                          FILTER (WHERE r.created_at >= day.start
+                                    AND u.created_at >= day.start) AS "new_accounts!"
+               FROM tune_runs r
+               JOIN users u ON u.id = r.user_id
+               CROSS JOIN day
+               WHERE r.created_at >= date_trunc('month', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
+            now,
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(DayReport {
+            spend: Spend {
+                day_micro_usd: row.day_micro_usd,
+                month_micro_usd: row.month_micro_usd,
+                days_left: pace::days_left(now.date_naive()),
+            },
+            accounts: row.accounts,
+            new_accounts: row.new_accounts,
+        })
     }
 
     async fn fetch_keyed_run(&self, key: &RunKey) -> Result<Option<KeyedRun>, anyhow::Error> {
@@ -197,11 +248,12 @@ impl TuneRepository for Postgres {
         }))
     }
 
-    async fn reserve_run(
+    async fn reserve_run_at(
         &self,
         run_id: Uuid,
         key: &RunKey,
         limits: Limits,
+        now: DateTime<Utc>,
     ) -> Result<Reservation, anyhow::Error> {
         let mut tx = self.pool.begin().await?;
         query!(
@@ -231,7 +283,7 @@ impl TuneRepository for Postgres {
         if let Some(run) = at_work {
             return Ok(Reservation::AlreadyRunning(run.id));
         }
-        let used = used(&mut *tx, key.user_id).await?;
+        let used = used(&mut *tx, key.user_id, now).await?;
         if used.paused(limits) {
             return Ok(Reservation::Paused);
         }

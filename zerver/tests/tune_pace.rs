@@ -1,0 +1,413 @@
+//! The free daily runs falling when a day's spending runs ahead, against the real run store and
+//! on a fixed day: the number a status reads is the one a reservation is held to, a grant keeps
+//! its own, and the owner is mailed once for each fall.
+//!
+//! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
+
+#![expect(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::arithmetic_side_effects,
+    reason = "a test: helpers outside #[test] fns unwrap and add small numbers, and a panic is the failure report"
+)]
+
+mod common;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use chrono::{DateTime, TimeZone, Utc};
+use common::{CardFixture, TUNE_TEST_DOWN_FOR, TUNE_TEST_MODEL, TestApp, card, seed_cards};
+use serde_json::json;
+use sqlx::PgPool;
+use uuid::Uuid;
+use zwipe::domain::access::models::{Feature as AccessFeature, GrantOutcome, NewGrant, Source};
+use zwipe::domain::email::models::{SendEmail, SendEmailError};
+use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
+use zwipe::domain::tune::models::{
+    Audience, CutsOutcome, Feature, Limits, Reservation, RunKey, RunState, Settings,
+};
+use zwipe::domain::tune::ports::{Checking, Efforts, Operator, TuneRepository};
+use zwipe::domain::{access, deck, tune};
+use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor};
+use zwipe::outbound::sqlx::postgres::Postgres;
+
+const COMMANDER: &str = "Isshin, Two Heavens as One";
+
+/// Where the owner's emails go.
+const OWNER: &str = "owner@test.local";
+
+/// A dollar, in millionths.
+const DOLLAR: i64 = 1_000_000;
+
+/// A Tune service over the test database.
+type Tune = tune::services::Service<
+    Postgres,
+    deck::services::Service<Postgres, Postgres>,
+    Postgres,
+    access::services::Service<Postgres>,
+>;
+
+/// The fixed day: November 10th, with 21 days left in the month.
+fn clock() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 10, 15, 0, 0).unwrap()
+}
+
+/// Three free runs a day and $21 a month, so on the fixed day a share is a dollar.
+fn limits() -> Limits {
+    Limits::new(3, 21)
+}
+
+/// An outbox that keeps each email, and refuses to send it when `broken`.
+#[derive(Debug, Clone, Default)]
+struct Outbox {
+    tried: Arc<Mutex<Vec<SendEmail>>>,
+    broken: bool,
+}
+
+impl EmailSender for Outbox {
+    fn send_email(&self, email: SendEmail) -> SendEmailFuture<'_> {
+        Box::pin(async move {
+            self.tried.lock().unwrap().push(email);
+            if self.broken {
+                return Err(SendEmailError::Network(anyhow::anyhow!("no mail today")));
+            }
+            Ok(())
+        })
+    }
+}
+
+impl Outbox {
+    fn subjects(&self) -> Vec<String> {
+        let tried = self.tried.lock().unwrap();
+        tried.iter().map(|email| email.subject.clone()).collect()
+    }
+}
+
+/// A Tune open to everyone on the fixed day, asking `advisor` and telling `outbox`.
+fn service(pool: &PgPool, advisor: &ScriptedAdvisor, outbox: &Outbox) -> Tune {
+    let db = Postgres::from_pool(pool.clone());
+    let settings = Settings {
+        model: TUNE_TEST_MODEL.to_owned(),
+        checking: Checking {
+            each_cut: false,
+            model: TUNE_TEST_MODEL.to_owned(),
+        },
+        limits: limits(),
+        efforts: Efforts::default(),
+        audience: Audience::Everyone,
+        down_for: TUNE_TEST_DOWN_FOR,
+    };
+    Tune::new(
+        db.clone(),
+        deck::services::Service::new(db.clone(), db.clone()),
+        db.clone(),
+        access::services::Service::new(db),
+        Some(Arc::new(advisor.clone())),
+        settings,
+        None,
+    )
+    .with_clock(clock)
+    .with_pace_alerts(Some(Operator {
+        sender: Arc::new(outbox.clone()),
+        address: OWNER.to_owned(),
+    }))
+}
+
+/// Stores a finished run of `user_id`'s at `at`.
+async fn ran(pool: &PgPool, user_id: Uuid, cost_micro_usd: i64, at: DateTime<Utc>) {
+    store(pool, user_id, cost_micro_usd, at, "ok").await;
+}
+
+async fn store(pool: &PgPool, user_id: Uuid, cost: i64, at: DateTime<Utc>, status: &str) {
+    sqlx::query(
+        "INSERT INTO tune_runs (id, user_id, feature, deck_fingerprint, prompt_version, model, \
+         cost_micro_usd, status, created_at) VALUES ($1, $2, 'cuts', 'f', 'cuts-0', 'm', $3, $5, $4)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(user_id)
+    .bind(cost)
+    .bind(at)
+    .bind(status)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// A verified account made at `at`, as its token and id.
+async fn account(app: &TestApp, username: &str, at: DateTime<Utc>) -> (String, Uuid) {
+    let (token, user_id) = app.register_verified(username).await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    sqlx::query("UPDATE users SET created_at = $2 WHERE id = $1")
+        .bind(user_id)
+        .bind(at)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    (token, user_id)
+}
+
+/// Gives `user_id` a grant with no daily number of its own.
+async fn grant(pool: &PgPool, user_id: Uuid) {
+    let outcome = access::services::Service::new(Postgres::from_pool(pool.clone()))
+        .grant(&NewGrant {
+            user_id,
+            feature: AccessFeature::Tune,
+            source: Source::Admin,
+            expires_at: None,
+            daily_runs: None,
+            note: None,
+            external_ref: None,
+        })
+        .await
+        .unwrap();
+    assert!(matches!(outcome, GrantOutcome::Granted(_)), "{outcome:?}");
+}
+
+/// A commander deck of `cards`, big enough to run on.
+async fn deck_of(app: &TestApp, token: &str, cards: &[CardFixture]) -> Uuid {
+    let deck_id = app.create_deck(token, "Two Heavens", "commander").await;
+    for fixture in cards {
+        if fixture.name() == COMMANDER {
+            sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
+                .bind(fixture.id())
+                .bind(deck_id)
+                .execute(&app.pool)
+                .await
+                .unwrap();
+            continue;
+        }
+        sqlx::query(
+            "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity)
+             VALUES ($1, $2, $3, 1)",
+        )
+        .bind(deck_id)
+        .bind(fixture.id())
+        .bind(fixture.oracle_id().unwrap())
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    }
+    deck_id
+}
+
+fn cards() -> Vec<CardFixture> {
+    let mut cards = vec![
+        card(COMMANDER)
+            .mana_cost("{R}{W}{B}")
+            .cmc(3.0)
+            .type_line("Legendary Creature — Human Samurai"),
+    ];
+    cards.extend((1..=12).map(|n| {
+        card(&format!("Spare Banner {n:02}"))
+            .mana_cost("{9}")
+            .cmc(9.0)
+            .type_line("Artifact")
+            .oracle_text("This does nothing.")
+    }));
+    cards
+}
+
+fn key(user_id: Uuid, deck_id: Uuid) -> RunKey {
+    RunKey {
+        user_id,
+        deck_id,
+        feature: Feature::Cuts,
+        fingerprint: "fixed".to_owned(),
+        prompt_version: "cuts-0",
+        model: "m".to_owned(),
+    }
+}
+
+/// Starts a run on `deck_id` and waits until the service has nothing left to do for it.
+async fn run_to_the_end(tune: &Tune, advisor: &ScriptedAdvisor, user_id: Uuid, deck_id: Uuid) {
+    // The proposal may be asked again when it names no cut, so there is an answer for each.
+    for _ in 0..3 {
+        advisor.push(Scripted::Answer(
+            json!({"plan": "Attack with many creatures.", "cuts": []}),
+        ));
+    }
+    let outcome = tune.cuts(user_id, deck_id).await.unwrap();
+    let CutsOutcome::Running { run_id, .. } = outcome else {
+        panic!("the run didn't start: {outcome:?}");
+    };
+    for _ in 0..200 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let run = tune.run(user_id, run_id).await.unwrap();
+        if run.run.state != RunState::Running {
+            assert_eq!(run.run.state, RunState::Done, "a run ends as it would have");
+            // The owner is told after the run is stored.
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            return;
+        }
+    }
+    panic!("the run never ended");
+}
+
+/// What the store holds for the month.
+async fn spent(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM tune_runs")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn the_status_and_the_reservation_hold_to_the_same_lowered_number(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let cards = cards();
+    seed_cards(&pool, &cards).await;
+    let repo = Postgres::from_pool(pool.clone());
+    let tune = service(&pool, &ScriptedAdvisor::new(), &Outbox::default());
+    let (_, spender) = account(&app, "spender", clock()).await;
+    let (fresh_token, fresh) = account(&app, "fresh", clock()).await;
+    let (_, two_in) = account(&app, "twoin", clock()).await;
+    let (granted_token, granted) = account(&app, "granted", clock()).await;
+    grant(&pool, granted).await;
+    let fresh_deck = deck_of(&app, &fresh_token, &cards).await;
+    let granted_deck = deck_of(&app, &granted_token, &cards).await;
+    let left = async |user_id: Uuid| tune.status(user_id).await.unwrap().runs_left;
+    let reserve = async |user_id: Uuid, deck_id: Uuid, limits: Limits| {
+        repo.reserve_run_at(Uuid::new_v4(), &key(user_id, deck_id), limits, clock())
+            .await
+            .unwrap()
+    };
+
+    // The last minute of the day before is not today's, and October is not this month's.
+    let yesterday = Utc.with_ymd_and_hms(2026, 11, 9, 23, 59, 59).unwrap();
+    let october = Utc.with_ymd_and_hms(2026, 10, 31, 23, 59, 59).unwrap();
+    ran(&pool, spender, 9 * DOLLAR, october).await;
+    ran(&pool, two_in, 0, clock()).await;
+    ran(&pool, two_in, 0, clock()).await;
+    // A failed run's cost counts toward the day's spending.
+    store(&pool, spender, 2 * DOLLAR, clock(), "failed").await;
+    let used = repo.fetch_used_at(spender, clock()).await.unwrap();
+    assert_eq!(used.spend.day_micro_usd, 2 * DOLLAR);
+    assert_eq!(used.spend.month_micro_usd, 2 * DOLLAR);
+    assert_eq!(used.spend.days_left, 21);
+    assert_eq!(left(fresh).await, 3, "two shares, not past them");
+    assert_eq!(left(two_in).await, 1);
+
+    store(&pool, spender, DOLLAR, clock(), "failed").await;
+    assert_eq!(left(fresh).await, 1, "past two shares");
+    assert_eq!(left(two_in).await, 0, "two used out of one reads none left");
+    assert_eq!(left(granted).await, 3, "a grant keeps its number");
+    assert_eq!(
+        reserve(fresh, fresh_deck, limits()).await,
+        Reservation::Reserved
+    );
+    assert_eq!(left(fresh).await, 0);
+    assert_eq!(
+        reserve(two_in, fresh_deck, limits()).await,
+        Reservation::NoRunsLeft
+    );
+
+    store(&pool, spender, 2 * DOLLAR, clock(), "failed").await;
+    let (_, late) = account(&app, "late", clock()).await;
+    let status = tune.status(late).await.unwrap();
+    assert_eq!((status.runs_left, status.paused), (0, false), "past four");
+    assert_eq!(
+        reserve(late, fresh_deck, limits()).await,
+        Reservation::NoRunsLeft
+    );
+    assert_eq!(
+        reserve(granted, granted_deck, limits().for_grant()).await,
+        Reservation::Reserved
+    );
+
+    // A day's spending is its own: the same dollars a day earlier only make the share smaller.
+    sqlx::query(
+        "UPDATE tune_runs SET created_at = $1 WHERE cost_micro_usd > 0 AND status = 'failed'",
+    )
+    .bind(yesterday)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(left(late).await, 3, "a new day starts even");
+}
+
+#[sqlx::test]
+async fn the_owner_is_mailed_once_as_the_runs_fall_to_one_and_once_as_they_fall_to_none(
+    pool: PgPool,
+) {
+    let app = TestApp::new(pool.clone());
+    let cards = cards();
+    seed_cards(&pool, &cards).await;
+    let advisor = ScriptedAdvisor::new();
+    let outbox = Outbox::default();
+    let tune = service(&pool, &advisor, &outbox);
+    let long_ago = Utc.with_ymd_and_hms(2026, 3, 1, 0, 0, 0).unwrap();
+    let (_, old) = account(&app, "old", long_ago).await;
+    let mut players = Vec::new();
+    for name in ["first", "second", "third"] {
+        let (token, user_id) = account(&app, name, clock()).await;
+        players.push((user_id, deck_of(&app, &token, &cards).await));
+    }
+    let [first, second, third] = players[..] else {
+        panic!("three players");
+    };
+
+    // Exactly two shares: the next run's own cost is what passes them.
+    ran(&pool, old, 2 * DOLLAR, clock()).await;
+    run_to_the_end(&tune, &advisor, first.0, first.1).await;
+    assert_eq!(
+        outbox.subjects(),
+        ["Workshop: free runs are down to 1 today"]
+    );
+    {
+        let tried = outbox.tried.lock().unwrap();
+        let email = tried.first().unwrap();
+        assert_eq!(email.to, OWNER);
+        let text = email.text_body.clone().unwrap();
+        for line in [
+            "Spent today: $2.00",
+            "Spent this month: $2.00 of $21.00",
+            "Accounts that ran it today: 2",
+            "Of those, made today: 1",
+        ] {
+            assert!(text.contains(line), "{line:?} in {text}");
+        }
+    }
+
+    // Another run while the number stays at one mails nothing more.
+    run_to_the_end(&tune, &advisor, second.0, second.1).await;
+    assert_eq!(outbox.subjects().len(), 1, "one mail for one fall");
+
+    // Exactly four shares, then one run past them.
+    ran(&pool, old, 4 * DOLLAR - spent(&pool).await, clock()).await;
+    run_to_the_end(&tune, &advisor, third.0, third.1).await;
+    assert_eq!(
+        outbox.subjects(),
+        [
+            "Workshop: free runs are down to 1 today",
+            "Workshop: no more free runs today"
+        ]
+    );
+    // A server started again after the falls has nothing new to say.
+    let restarted_outbox = Outbox::default();
+    let restarted = service(&pool, &advisor, &restarted_outbox);
+    restarted.note_pace_at_start().await;
+    let (token, granted) = account(&app, "granted", long_ago).await;
+    grant(&pool, granted).await;
+    let deck_id = deck_of(&app, &token, &cards).await;
+    run_to_the_end(&restarted, &advisor, granted, deck_id).await;
+    assert_eq!(restarted_outbox.subjects(), Vec::<String>::new());
+}
+
+#[sqlx::test]
+async fn an_email_that_fails_to_send_leaves_the_run_finished(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let cards = cards();
+    seed_cards(&pool, &cards).await;
+    let advisor = ScriptedAdvisor::new();
+    let outbox = Outbox {
+        broken: true,
+        ..Outbox::default()
+    };
+    let tune = service(&pool, &advisor, &outbox);
+    let (token, user_id) = account(&app, "player", clock()).await;
+    let deck_id = deck_of(&app, &token, &cards).await;
+    ran(&pool, user_id, 2 * DOLLAR, clock()).await;
+    run_to_the_end(&tune, &advisor, user_id, deck_id).await;
+    assert_eq!(outbox.subjects().len(), 1, "it was tried");
+}
