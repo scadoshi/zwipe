@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
+use zwipe_core::domain::card::scryfall_data::is_basic_land_type_line;
 use zwipe_core::domain::deck::{TargetKind, TargetRole};
 use zwipe_core::http::contracts::tune::TuneChart;
 
@@ -329,6 +330,12 @@ impl<'brief> Screen<'brief> {
                 continue;
             };
             let name = card.name.as_str();
+            if is_basic_land_type_line(&card.type_line) {
+                notes.push(format!(
+                    "dropped: {name} is a basic land, never offered as a cut"
+                ));
+                continue;
+            }
             if self.candidates.is_some()
                 && let Some(quote) = cut.card_text.as_deref()
                 && !is_quoted(card, quote)
@@ -856,6 +863,33 @@ mod tests {
             [
                 "dropped: Sol Ring is never offered as a cut",
                 "dropped: the reason for Curse of Opulence says to keep it",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_cut_that_names_a_basic_land_is_dropped() {
+        let mut brief = prototype_brief();
+        let basics = [
+            ("Plains", "Basic Land — Plains"),
+            ("Snow-Covered Mountain", "Basic Snow Land — Mountain"),
+            ("Wastes", "Basic Land"),
+        ];
+        let mut cuts = Vec::new();
+        for (at, (name, type_line)) in (2..).zip(basics) {
+            brief.cards[at].name = name.to_owned();
+            brief.cards[at].type_line = type_line.to_owned();
+            cuts.push(cut(at + 1, name, REASON, &[]));
+        }
+        cuts.push(cut(2, "Great Train Heist", REASON, &[]));
+        let checked = check(&brief, &answer(&cuts));
+        assert_eq!(names(&checked), ["Great Train Heist"]);
+        assert_eq!(
+            checked.notes,
+            [
+                "dropped: Plains is a basic land, never offered as a cut",
+                "dropped: Snow-Covered Mountain is a basic land, never offered as a cut",
+                "dropped: Wastes is a basic land, never offered as a cut",
             ]
         );
     }
