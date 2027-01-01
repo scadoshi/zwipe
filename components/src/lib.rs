@@ -447,7 +447,7 @@ pub use set_list::{SetFacts, SetFactsGhost, SetList, SetTitleGhost};
 pub use settings_lists::{Exception, Loaded, SettingRow, SettingsLists, Shown};
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};
-pub use site_footer::{ExternalLink, ExternalLinkButton, SiteFooter};
+pub use site_footer::{ExternalLink, ExternalLinkButton, SiteFooter, current_year};
 pub use sort_direction_chips::{SortDirectionChips, SortDirectionGhost};
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;

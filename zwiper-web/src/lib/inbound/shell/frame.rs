@@ -243,6 +243,9 @@ pub fn ScreenFrame(
 /// The element a [`ScreenFrame`] draws, as its entrances' replay finds it.
 const FRAME_ROOT: &str = ".screen.web-screen";
 
+/// The year this app was built, the earliest its footer shows.
+const BUILT_YEAR: i32 = include!(concat!(env!("OUT_DIR"), "/built_year.rs"));
+
 /// zwipe.net's footer at a page's end: Privacy policy on the app's own
 /// route, Community and Contribute out to zwipe.net. [`ScreenFrame`] ends
 /// every screen with it, and a full-window overlay that scrolls as a screen
@@ -250,7 +253,7 @@ const FRAME_ROOT: &str = ".screen.web-screen";
 #[component]
 pub(crate) fn WebFooter() -> Element {
     rsx! {
-        SiteFooter { class: "web-site-footer".to_owned(),
+        SiteFooter { built: BUILT_YEAR, class: "web-site-footer".to_owned(),
             Link { to: Route::PrivacyPolicy {}, "Privacy policy" }
             ExternalLink { href: COMMUNITY_URL, "Community" }
             ExternalLink { href: CONTRIBUTE_URL, "Contribute" }
@@ -266,6 +269,11 @@ mod tests {
 
     use super::*;
     use crate::inbound::cards::card_search::route_of;
+
+    #[test]
+    fn the_build_knows_its_year() {
+        assert!((2027..=components::current_year()).contains(&BUILT_YEAR));
+    }
 
     #[test]
     fn every_page_the_card_search_opens_is_open_signed_out() {

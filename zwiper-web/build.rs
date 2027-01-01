@@ -2,8 +2,9 @@
 //! `.env`, failing the build on a malformed one. Unset, the build keeps the
 //! site default in `config.rs`. Also bakes in `ZWIPER_BUILD`, the commit the
 //! deploy builds and writes to `/version.json`, which the fresh-build check
-//! compares against; unset, the check never runs. Copies zwipe.net's guide
-//! screenshots into `public/guide-images/`, so the web app serves its own.
+//! compares against; unset, the check never runs. Writes the build's year for
+//! the footer. Copies zwipe.net's guide screenshots into
+//! `public/guide-images/`, so the web app serves its own.
 
 #![expect(
     clippy::panic,
@@ -13,9 +14,14 @@
 use std::fs;
 use std::path::Path;
 
+use chrono::Datelike;
+
 const BACKEND_URL_KEY: &str = "BACKEND_URL";
 
 const BUILD_KEY: &str = "ZWIPER_BUILD";
+
+/// The build's year, a bare number `frame.rs` includes as `BUILT_YEAR`.
+const YEAR_FILE: &str = "built_year.rs";
 
 /// zwipe.net's guide screenshots, the one copy in the repo.
 const GUIDE_IMAGES_FROM: &str = "../zite/public/guide-images";
@@ -56,6 +62,11 @@ fn main() {
         );
         println!("cargo:rustc-env={BUILD_KEY}={build}");
     }
+
+    let out = std::env::var("OUT_DIR").unwrap_or_else(|e| panic!("OUT_DIR: {e}"));
+    let year = chrono::Local::now().year();
+    fs::write(Path::new(&out).join(YEAR_FILE), year.to_string())
+        .unwrap_or_else(|e| panic!("writing {YEAR_FILE}: {e}"));
 
     copy_changed(Path::new(GUIDE_IMAGES_FROM), Path::new(GUIDE_IMAGES_TO));
 

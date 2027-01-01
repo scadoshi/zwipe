@@ -16,6 +16,8 @@ name = "zwiper-web"
 path = "src/main.rs"
 
 [build-dependencies]
+# The build's year, for the footer.
+chrono = { workspace = true }
 dotenvy = { workspace = true }
 
 [features]

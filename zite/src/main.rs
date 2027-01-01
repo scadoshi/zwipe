@@ -230,6 +230,10 @@ fn App() -> Element {
     // on it, so nothing visible changes.
     let theme = ::components::use_persisted_theme("zwipe.theme");
     use_context_provider(|| theme);
+    // The prerender's year reaches the browser with the page. Kept here, past any one footer,
+    // since only the first page opened carries it.
+    let built = use_server_cached(::components::current_year);
+    use_context_provider(|| BuiltYear(built));
     use_context_provider(|| Replay(Signal::new(0u32)));
     // The keyboard shortcuts sheet, which Shift+H opens on a page that offers it.
     let shortcuts_open = ::components::keys::use_shortcuts_root(None);
@@ -548,12 +552,20 @@ fn parent_of(route: &Route) -> Route {
     }
 }
 
+/// The year the site was prerendered, which its footers start from.
+#[derive(Clone, Copy)]
+struct BuiltYear(i32);
+
 /// The site footer: the shared [`SiteFooter`](fn@::components::SiteFooter) with Privacy policy,
 /// Community and Contribute as its pills.
 #[component]
 pub fn Footer() -> Element {
+    let built = use_hook(|| {
+        try_consume_context::<BuiltYear>()
+            .map_or_else(::components::current_year, |BuiltYear(year)| year)
+    });
     rsx! {
-        ::components::SiteFooter {
+        ::components::SiteFooter { built,
             Link { to: Route::Privacy {}, "Privacy policy" }
             Link { to: Route::Community {}, "Community" }
             Link { to: Route::Contribute {}, "Contribute" }
