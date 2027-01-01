@@ -39,6 +39,7 @@ impl From<TuneStatus> for HttpTuneStatus {
             down: value.down,
             runs_used: value.runs_used,
             wanted_more: value.wanted_more,
+            needs_verified_email: value.needs_verified_email,
         }
     }
 }

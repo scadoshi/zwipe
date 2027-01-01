@@ -112,6 +112,7 @@ mod tests {
         down: false,
         runs_used: 0,
         wanted_more: false,
+        needs_verified_email: false,
     };
 
     /// A dock holding a wrench, on a page whose Tune stands as `status`.

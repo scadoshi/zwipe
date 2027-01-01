@@ -134,7 +134,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// The limits `user_id` runs under, or `None` when Tune isn't open to the account. A live
     /// grant's own daily number stands in for the free one; a grant with no number, and an
     /// account with no grant under [`Audience::Everyone`], get the free one. Only the last one's
-    /// falls when the day's spending runs ahead. The monthly cap is everyone's.
+    /// falls when the day's spending runs ahead, and it is none until the account's email is
+    /// verified. The monthly cap is everyone's.
     async fn limits_of(&self, user_id: Uuid) -> Result<Option<Limits>, TuneError> {
         let grant = self
             .access
@@ -148,7 +149,11 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
                     |runs| self.limits.with_daily_runs(runs.get()),
                 ))
             }
-            (None, Audience::Everyone) => Some(self.limits),
+            (None, Audience::Everyone) => Some(if self.repo.fetch_email_verified(user_id).await? {
+                self.limits
+            } else {
+                self.limits.for_unverified()
+            }),
             (None, Audience::Granted) => None,
         })
     }
@@ -167,6 +172,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             down: false,
             runs_used: 0,
             wanted_more: false,
+            needs_verified_email: false,
         };
         if self.advisor.is_none() {
             return Ok(OFF);
@@ -182,17 +188,19 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             down: self.breaker.is_down(),
             runs_used: used.runs_used(limits),
             wanted_more: self.repo.fetch_wanted_more(user_id).await?,
+            needs_verified_email: limits.needs_verified_email(),
         })
     }
 
     /// Records that `user_id` asked for more runs today, with the runs a day the account has.
     /// Asking again the same UTC day records nothing more. Only an account that has used all of
-    /// today's runs has more to ask for.
+    /// today's runs has more to ask for, and one that must verify its email first hasn't.
     ///
     /// # Errors
     ///
     /// [`TuneError::Closed`] when Tune is off, isn't open to the account, or the account still
-    /// has a run left today, and [`TuneError::Database`] on a database failure.
+    /// has a run left today or must verify its email, and [`TuneError::Database`] on a database
+    /// failure.
     pub async fn want_more(&self, user_id: Uuid) -> Result<(), TuneError> {
         if self.advisor.is_none() {
             return Err(TuneError::Closed);
@@ -200,6 +208,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         let Some(limits) = self.limits_of(user_id).await? else {
             return Err(TuneError::Closed);
         };
+        if limits.needs_verified_email() {
+            return Err(TuneError::Closed);
+        }
         let used = self.repo.fetch_used_at(user_id, self.watch.now()).await?;
         if used.runs_left(limits) > 0 {
             return Err(TuneError::Closed);
@@ -409,8 +420,12 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     }
 
     /// Reserves a run of `job` for the deck `asked` read and starts its work, unless the
-    /// model's service is refusing calls. Answers with the run to read, or why none started.
+    /// model's service is refusing calls. An account that must verify its email has no runs left,
+    /// whatever else would stop one. Answers with the run to read, or why none started.
     async fn start(&self, asked: Asked, job: Job) -> Result<CutsOutcome, TuneError> {
+        if asked.limits.needs_verified_email() {
+            return Ok(CutsOutcome::NoRunsLeft);
+        }
         if self.breaker.is_down() {
             return Ok(CutsOutcome::Down);
         }

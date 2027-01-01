@@ -244,6 +244,12 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         now: DateTime<Utc>,
     ) -> impl Future<Output = Result<UsedSoFar, anyhow::Error>> + Send;
 
+    /// Whether `user_id` has verified its email. `false` when there is no such account.
+    fn fetch_email_verified(
+        &self,
+        user_id: Uuid,
+    ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
+
     /// [`TuneRepository::fetch_used_at`] by the system's clock.
     fn fetch_used(
         &self,

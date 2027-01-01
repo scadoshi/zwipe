@@ -38,6 +38,7 @@ fn status(runs_left: u32) -> HttpTuneStatus {
         down: false,
         runs_used: 3_u32.saturating_sub(runs_left),
         wanted_more: false,
+        needs_verified_email: false,
     }
 }
 
@@ -2010,4 +2011,25 @@ fn no_back_takes_the_questions_away_while_send_waits_and_a_refused_note_stays() 
         !dom.in_scope(ScopeId::APP, || stack.close_top()),
         "and the one after is the page's"
     );
+}
+
+#[test]
+fn an_unverified_email_is_one_more_stop_with_no_want_more() {
+    let html = popup(HttpTuneStatus {
+        needs_verified_email: true,
+        runs_used: 0,
+        ..status(0)
+    });
+    assert!(
+        html.contains("<span>Verify your email in Account to use Workshop</span>"),
+        "{html}"
+    );
+    assert!(!html.contains("No runs left today"), "{html}");
+    assert!(!html.contains("tune-want"), "{html}");
+    let rows: Vec<&str> = html.split("btn tune-choice").skip(1).collect();
+    assert!(!rows.is_empty(), "{html}");
+    for row in rows {
+        let row = row.split('>').next().unwrap_or_default();
+        assert!(row.contains("disabled"), "the row is grayed: {row}");
+    }
 }

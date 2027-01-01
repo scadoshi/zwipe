@@ -122,6 +122,18 @@ impl TuneRepository for Postgres {
         Ok(used(&self.pool, user_id, now).await?)
     }
 
+    async fn fetch_email_verified(&self, user_id: Uuid) -> Result<bool, anyhow::Error> {
+        let row = query!(
+            r#"SELECT EXISTS (
+                   SELECT 1 FROM users WHERE id = $1 AND email_verified_at IS NOT NULL
+               ) AS "verified!""#,
+            user_id,
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(row.verified)
+    }
+
     async fn fetch_day_report(&self, now: DateTime<Utc>) -> Result<DayReport, anyhow::Error> {
         let row = query!(
             r#"WITH day AS (

@@ -37,8 +37,8 @@ use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card,
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
     TUNE_STATUS_ROUTE, TUNE_WANT_MORE_ROUTE, create_deck_card_route, delete_deck_card_route,
-    tune_cuts_route, tune_run_events_route, tune_run_ratings_route, tune_run_route,
-    update_deck_card_route,
+    tune_adds_route, tune_cuts_route, tune_run_events_route, tune_run_ratings_route,
+    tune_run_route, update_deck_card_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -3011,4 +3011,103 @@ async fn an_unchecked_proposal_that_breaks_with_no_cut_to_show_fails_and_gives_t
     assert_eq!(run["state"], "done", "{run}");
     assert_eq!(run["cuts"].as_array().unwrap().len(), 1, "{run}");
     assert_eq!(run["runs_left"], 2);
+}
+
+/// A Tune open to every account, with one free run a day.
+async fn open_to_everyone(pool: PgPool, advisor: ScriptedAdvisor) -> Tune {
+    Tune::open_to(pool, Limits::new(1, 50), advisor, Audience::Everyone).await
+}
+
+/// The status of an account that has to verify its email first.
+fn unverified_status() -> Value {
+    json!({"enabled": true, "runs_left": 0, "paused": false, "needs_verified_email": true})
+}
+
+#[sqlx::test]
+async fn an_unverified_account_gets_runs_as_soon_as_its_email_is_verified(pool: PgPool) {
+    let tune = open_to_everyone(pool, ScriptedAdvisor::new()).await;
+    let (token, user_id) = tune.app.register("free").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    assert_eq!(tune.status(&token).await, unverified_status());
+    for route in [tune_cuts_route(deck_id), tune_adds_route(deck_id)] {
+        let (status, body) = tune.app.post(&route, json!(null), Some(&token)).await;
+        assert_eq!(status, StatusCode::OK, "{route}: {body}");
+        assert_eq!(body, json!({"outcome": "no_runs_left"}), "{route}");
+    }
+    assert_eq!(tune.runs().await, [], "nothing is reserved");
+
+    // More runs aren't what it lacks.
+    let (status, _) = tune
+        .app
+        .post(TUNE_WANT_MORE_ROUTE, json!(null), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    tune.app.verify_email(&user_id).await;
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": true, "runs_left": 1, "paused": false}),
+        "the same session, right after verifying"
+    );
+    tune.script(&[charge()], &[CHARGE]);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+}
+
+#[sqlx::test]
+async fn an_unverified_account_is_refused_the_same_way_while_tune_is_paused(pool: PgPool) {
+    let tune = Tune::open_to(
+        pool,
+        Limits::new(1, 0),
+        ScriptedAdvisor::new(),
+        Audience::Everyone,
+    )
+    .await;
+    let (token, _) = tune.app.register("free").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    let (_, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(body, json!({"outcome": "no_runs_left"}));
+    assert_eq!(tune.runs().await, []);
+}
+
+#[sqlx::test]
+async fn an_account_that_changed_its_email_keeps_its_saved_answer_and_gets_no_run(pool: PgPool) {
+    let tune = open_to_everyone(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.app.register_verified("free").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    tune.finished(&token, deck_id).await;
+    sqlx::query("UPDATE users SET email_verified_at = NULL")
+        .execute(&tune.pool)
+        .await
+        .unwrap();
+    assert_eq!(tune.status(&token).await, unverified_status());
+    let (_, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(body["outcome"], "cuts", "{body}");
+    assert_eq!(body["runs_left"], 0, "{body}");
+    assert_eq!(tune.runs().await.len(), 1);
+}
+
+#[sqlx::test]
+async fn a_granted_account_is_not_asked_to_verify_its_email(pool: PgPool) {
+    for (audience, name) in [(Audience::Granted, "granted"), (Audience::Everyone, "open")] {
+        let tune = Tune::open_to(
+            pool.clone(),
+            Limits::new(1, 50),
+            ScriptedAdvisor::new(),
+            audience,
+        )
+        .await;
+        let (token, user_id) = tune.app.register(name).await;
+        tune.grant(&user_id, Some(2)).await;
+        assert_eq!(
+            tune.status(&token).await,
+            json!({"enabled": true, "runs_left": 2, "paused": false}),
+            "{name}"
+        );
+        let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+        tune.script(&[charge()], &[CHARGE]);
+        let (_, run) = tune.finished(&token, deck_id).await;
+        assert_eq!(run["state"], "done", "{name}: {run}");
+    }
 }

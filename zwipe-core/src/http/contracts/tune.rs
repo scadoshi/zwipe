@@ -30,6 +30,10 @@ pub struct HttpTuneStatus {
     /// Whether the account has asked for more runs today. Left out when it hasn't.
     #[serde(default, skip_serializing_if = "is_false")]
     pub wanted_more: bool,
+    /// Whether the account has to verify its email before it gets runs. It has none left until
+    /// then. Left out when it doesn't.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub needs_verified_email: bool,
 }
 
 impl HttpTuneStatus {
@@ -517,6 +521,7 @@ mod tests {
             down: false,
             runs_used: 0,
             wanted_more: false,
+            needs_verified_email: false,
         };
         let wire = json!({"enabled": true, "runs_left": 3, "paused": false});
         assert_eq!(serde_json::to_value(plain).unwrap(), wire);
@@ -545,6 +550,30 @@ mod tests {
             spent
         );
         assert_eq!(spent.runs_a_day(), 3);
+    }
+
+    #[test]
+    fn a_status_says_when_an_email_must_be_verified_and_an_old_reply_reads_as_not() {
+        let old = json!({"enabled": true, "runs_left": 0, "paused": false});
+        let read = serde_json::from_value::<HttpTuneStatus>(old.clone()).unwrap();
+        assert!(!read.needs_verified_email);
+        assert_eq!(serde_json::to_value(read).unwrap(), old, "left out");
+
+        let unverified = HttpTuneStatus {
+            needs_verified_email: true,
+            ..read
+        };
+        let wire = json!({
+            "enabled": true,
+            "runs_left": 0,
+            "paused": false,
+            "needs_verified_email": true,
+        });
+        assert_eq!(serde_json::to_value(unverified).unwrap(), wire);
+        assert_eq!(
+            serde_json::from_value::<HttpTuneStatus>(wire).unwrap(),
+            unverified
+        );
     }
 
     #[test]

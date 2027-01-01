@@ -85,6 +85,8 @@ pub enum RunsFrom {
     Free,
     /// A grant, whose account keeps its number whatever the day costs.
     Grant,
+    /// Nowhere yet: the account has no grant and hasn't verified its email, so it gets no runs.
+    UnverifiedEmail,
 }
 
 impl Limits {
@@ -111,6 +113,21 @@ impl Limits {
             runs_from: RunsFrom::Grant,
             ..self
         }
+    }
+
+    /// These limits for an account with no grant that hasn't verified its email: no runs.
+    #[must_use]
+    pub fn for_unverified(self) -> Self {
+        Self {
+            runs_from: RunsFrom::UnverifiedEmail,
+            ..self
+        }
+    }
+
+    /// Whether the account has to verify its email before it gets runs.
+    #[must_use]
+    pub fn needs_verified_email(&self) -> bool {
+        self.runs_from == RunsFrom::UnverifiedEmail
     }
 }
 
@@ -168,7 +185,8 @@ pub struct UsedSoFar {
 
 impl UsedSoFar {
     /// Runs the account gets today under `limits`: fewer than the free number while the day's
-    /// spending runs ahead, and a grant's number always.
+    /// spending runs ahead, a grant's number always, and none until an email that must be
+    /// verified is.
     #[must_use]
     pub fn runs_a_day(&self, limits: Limits) -> u32 {
         match limits.runs_from {
@@ -177,6 +195,7 @@ impl UsedSoFar {
                 .pace(limits.monthly_micro_usd)
                 .runs(limits.daily_runs),
             RunsFrom::Grant => limits.daily_runs,
+            RunsFrom::UnverifiedEmail => 0,
         }
     }
 
@@ -443,6 +462,8 @@ pub struct TuneStatus {
     pub runs_used: u32,
     /// Whether the account has asked for more runs today.
     pub wanted_more: bool,
+    /// Whether the account has to verify its email before it gets runs.
+    pub needs_verified_email: bool,
 }
 
 /// How a request for cuts ended.

@@ -1688,6 +1688,7 @@ fn status(runs_left: u32) -> HttpTuneStatus {
         down: false,
         runs_used: 3_u32.saturating_sub(runs_left),
         wanted_more: false,
+        needs_verified_email: false,
     }
 }
 
@@ -2485,4 +2486,46 @@ fn a_cut_of_one_copy_stands_after_a_leave_unless_the_copy_is_back() {
         assert_eq!(copies_of(&back, &built, "Alpha"), held);
         assert_eq!(back.can_undo(), held == 2);
     }
+}
+
+#[test]
+fn an_unverified_email_comes_before_every_other_stop_and_offers_no_want_more() {
+    let unverified = HttpTuneStatus {
+        needs_verified_email: true,
+        runs_used: 0,
+        ..status(0)
+    };
+    let every_stop = HttpTuneStatus {
+        enabled: false,
+        down: true,
+        paused: true,
+        wanted_more: true,
+        ..unverified
+    };
+    for status in [unverified, every_stop] {
+        let popup = Popup::new(&status, Some(&afternoon()), false);
+        assert_eq!(
+            popup,
+            Popup {
+                stopped: Some(Stopped::UnverifiedEmail),
+                runs: None,
+                line: "Verify your email in Account to use Workshop",
+                sub: None,
+                want_more: None,
+            },
+            "{status:?}"
+        );
+        assert_eq!(
+            popup.spoken(),
+            "Verify your email in Account to use Workshop"
+        );
+    }
+}
+
+#[test]
+fn the_tune_help_leaves_out_the_runs_a_day_when_there_are_none() {
+    let hint = tune_hint(0, Some(&afternoon()));
+    let lines: Vec<String> = hint.blocks.iter().map(Block::plain).collect();
+    assert_eq!(lines[0], "Workshop is in beta.");
+    assert!(!lines.join(" ").contains("a day"), "{lines:?}");
 }

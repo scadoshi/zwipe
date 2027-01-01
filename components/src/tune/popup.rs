@@ -65,10 +65,10 @@ pub fn TuneButton(open: Signal<bool>) -> Element {
 /// label; and under them the die with the runs the day has left on its face.
 ///
 /// When no run can start, the buttons are grayed and answer nothing, and the lines beside the
-/// die say why: the day's runs are used (the die blank, when they come back on the device's own
-/// clock, and a Want more button that calls `on_want_more` and then reads as noted for the
-/// day), Tune is paused for the month, or the AI provider is down (the die faded, its number
-/// kept).
+/// die say why: the account must verify its email (the die blank), the day's runs are used (the
+/// die blank, when they come back on the device's own clock, and a Want more button that calls
+/// `on_want_more` and then reads as noted for the day), Tune is paused for the month, or the AI
+/// provider is down (the die faded, its number kept).
 ///
 /// It grows out of the [`TuneButton`] and runs back into it, and stays mounted while closed so
 /// it can. `on_pick` is called with the kind as its button is pressed.

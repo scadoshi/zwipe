@@ -40,7 +40,7 @@ use crate::screens::tune_cuts::feedback::{Attempt, Sent};
 use crate::screens::tune_run::{self, Phase, Run};
 pub use crate::screens::tune_run::{
     BACK_NEXT_MONTH, DOWN, NO_RUNS_LEFT, OFF, PAUSED, READING, RUNS_KEPT, Reset, Step, Stopped,
-    checking, runs_left,
+    VERIFY_EMAIL, checking, runs_left,
 };
 use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 
@@ -135,25 +135,26 @@ pub const KEEP: &str = "Keep";
 pub const CUT: &str = "Cut";
 
 /// The `?` beside the popup's title: that Tune is in beta and how many runs a day that means
-/// for this account (`runs_a_day`), what Tune is, that it uses AI and where the deck goes, that
-/// a saved answer costs no run, and with `reset` when the runs come back.
+/// for this account (`runs_a_day`, left out at 0), what Tune is, that it uses AI and where the
+/// deck goes, that a saved answer costs no run, and with `reset` when the runs come back.
 #[must_use]
 pub fn tune_hint(runs_a_day: u32, reset: Option<&Reset>) -> HintContent {
-    let runs = if runs_a_day == 1 {
-        "1 run".to_owned()
-    } else {
-        format!("{runs_a_day} runs")
-    };
+    let mut beta = vec![Span::Emph {
+        text: "Workshop is in beta.".to_owned(),
+        role: Role::Primary,
+    }];
+    if runs_a_day > 0 {
+        let runs = if runs_a_day == 1 {
+            "1 run".to_owned()
+        } else {
+            format!("{runs_a_day} runs")
+        };
+        beta.push(Span::Text(format!(
+            " You get {runs} a day for now and that number can change."
+        )));
+    }
     let mut blocks = vec![
-        Block::Line(vec![
-            Span::Emph {
-                text: "Workshop is in beta.".to_owned(),
-                role: Role::Primary,
-            },
-            Span::Text(format!(
-                " You get {runs} a day for now and that number can change."
-            )),
-        ]),
+        Block::Line(beta),
         line("Workshop uses AI to read a deck and suggest changes."),
         line("A run sends the deck's cards to an AI provider."),
         line("Cuts picks the cards the deck would miss least, each with a reason."),
@@ -184,7 +185,7 @@ pub struct Popup {
     /// Why no run can start, which grays the rows. `None` while runs can start.
     pub stopped: Option<Stopped>,
     /// The number on the die's front face: the runs left today. `None` draws the die blank,
-    /// once the day's runs are used.
+    /// when the day's runs are used or the account has none yet.
     pub runs: Option<u32>,
     /// The line beside the die: [`LEFT_TODAY`], or why no run can start.
     pub line: &'static str,

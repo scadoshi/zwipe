@@ -33,6 +33,9 @@ pub const BACK_NEXT_MONTH: &str = "Back next month";
 /// Under [`DOWN`] where no run was asked for: the day's runs are untouched.
 pub const RUNS_KEPT: &str = "Your runs are kept";
 
+/// The line when the account must verify its email before it gets runs.
+pub const VERIFY_EMAIL: &str = "Verify your email in Account to use Workshop";
+
 /// The line when the server has Tune switched off.
 pub const OFF: &str = "Workshop is off";
 
@@ -123,6 +126,8 @@ impl Step {
 /// Why no run was made, each a line with one way back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Stopped {
+    /// The account gets no runs until its email is verified.
+    UnverifiedEmail,
     /// The day's runs are used up.
     NoRunsLeft,
     /// The month's spend paused Tune.
@@ -135,11 +140,13 @@ pub enum Stopped {
 
 impl Stopped {
     /// Why no run can start for an account that stands as `status` says, or `None` when one
-    /// can. A provider that is down comes before a pause, and a pause before the account's own
-    /// runs, as the server answers a request for a run.
+    /// can. An email to verify comes first, then a provider that is down, a pause, and the
+    /// account's own runs, as the server answers a request for a run.
     #[must_use]
     pub fn of(status: &HttpTuneStatus) -> Option<Self> {
-        if !status.enabled {
+        if status.needs_verified_email {
+            Some(Self::UnverifiedEmail)
+        } else if !status.enabled {
             Some(Self::Off)
         } else if status.down {
             Some(Self::Down)
@@ -156,6 +163,7 @@ impl Stopped {
     #[must_use]
     pub fn line(self) -> &'static str {
         match self {
+            Self::UnverifiedEmail => VERIFY_EMAIL,
             Self::NoRunsLeft => NO_RUNS_LEFT,
             Self::Paused => PAUSED,
             Self::Down => DOWN,
@@ -164,14 +172,15 @@ impl Stopped {
     }
 
     /// The line under it: when the runs come back, once `reset` is known, or what the stop
-    /// means for the player's runs. [`Stopped::Off`] has nothing more to say.
+    /// means for the player's runs. [`Stopped::UnverifiedEmail`] and
+    /// [`Stopped::Off`] have nothing more to say.
     #[must_use]
     pub fn note(self, reset: Option<&Reset>) -> Option<String> {
         match self {
             Self::NoRunsLeft => reset.map(Reset::more),
             Self::Paused => Some(BACK_NEXT_MONTH.to_owned()),
             Self::Down => Some(RUNS_KEPT.to_owned()),
-            Self::Off => None,
+            Self::UnverifiedEmail | Self::Off => None,
         }
     }
 }
