@@ -1891,6 +1891,12 @@ fn the_tune_help_opens_on_the_beta_and_the_accounts_own_runs_a_day() {
             .any(|line| line.contains("saved answer") && line.contains("no run")),
         "{lines:?}"
     );
+    for kind in ["Cuts picks", "Adds picks"] {
+        assert!(
+            lines.iter().any(|line| line.starts_with(kind)),
+            "{kind}: {lines:?}"
+        );
+    }
     assert!(!lines.iter().any(|line| line.contains("come back")));
     assert!(!lines.join(" ").contains("trial"));
 

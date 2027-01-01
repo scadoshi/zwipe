@@ -157,6 +157,7 @@ pub fn tune_hint(runs_a_day: u32, reset: Option<&Reset>) -> HintContent {
         line("Workshop uses AI to read a deck and suggest changes."),
         line("A run sends the deck's cards to an AI provider."),
         line("Cuts picks the cards the deck would miss least, each with a reason."),
+        line("Adds picks cards the deck doesn't have that would help it, each with a reason."),
         line("A deck that hasn't changed shows its saved answer, which costs no run."),
     ];
     if let Some(reset) = reset {
