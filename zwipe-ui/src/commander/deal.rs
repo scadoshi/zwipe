@@ -256,12 +256,18 @@ pub fn maybeboard_matching(
         Ok(criteria) => Cards::from(saved).matching(&criteria).into(),
         Err(_) => saved,
     };
-    deal_order(matched, filter.sort().map(|key| (key, filter.direction())))
+    let unpriced = if filter.set_equals_any().is_some() {
+        Unpriced::Last
+    } else {
+        Unpriced::LeftOut
+    };
+    let sort = filter.sort().map(|key| (key, filter.direction()));
+    order(matched, sort, unpriced)
 }
 
 /// `cards` in the order the deal serves `sort` in, for the Maybe pile the device filters itself:
-/// the cards the deal leaves out for the key are out (a power or toughness that isn't a number, a
-/// missing or empty price), unranked cards sort last both ways under EDHREC rank and best match,
+/// the cards the deal leaves out for the key are out (a power or toughness that isn't a number, no
+/// price in any finish), unranked cards sort last both ways under EDHREC rank and best match,
 /// best match is best first whatever the direction, and a tie goes by name, then oracle id.
 /// Random shuffles. No sort keeps `cards` as they are.
 ///
@@ -270,12 +276,30 @@ pub fn maybeboard_matching(
 /// not by the server's collation.
 #[must_use]
 pub fn deal_order(cards: Vec<Card>, sort: Option<(CardSortKey, SortDirection)>) -> Vec<Card> {
+    order(cards, sort, Unpriced::LeftOut)
+}
+
+/// What a price sort does with the cards that have no price.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unpriced {
+    /// They are out.
+    LeftOut,
+    /// They go last in either direction, as the deal has them with a Set picked.
+    Last,
+}
+
+/// [`deal_order`], a price sort treating the cards with no price as `unpriced` says.
+fn order(
+    cards: Vec<Card>,
+    sort: Option<(CardSortKey, SortDirection)>,
+    unpriced: Unpriced,
+) -> Vec<Card> {
     let Some((key, direction)) = sort else {
         return cards;
     };
     let mut kept: Vec<Card> = cards
         .into_iter()
-        .filter(|card| deal_keeps(key, &card.scryfall_data))
+        .filter(|card| deal_keeps(key, &card.scryfall_data, unpriced))
         .collect();
     if key == CardSortKey::Random {
         return Cards::from(kept).sorted(key, direction).into();
@@ -289,18 +313,41 @@ pub fn deal_order(cards: Vec<Card>, sort: Option<(CardSortKey, SortDirection)>) 
     kept
 }
 
-/// Whether the deal keeps `data` under `key`: a stat sort needs a whole number, a price sort a
-/// price, as the server's sort filters ask.
-fn deal_keeps(key: CardSortKey, data: &ScryfallData) -> bool {
+/// The price the deal ranks `data` on under `key`, in the finish the card is sold in: nonfoil, or
+/// foil with no nonfoil price, or etched with neither. `None` with no price, or for a key that
+/// isn't a price.
+fn sold_price(key: CardSortKey, data: &ScryfallData) -> Option<f64> {
+    let prices = &data.prices;
+    let finishes = match key {
+        CardSortKey::PriceUsd => [&prices.usd, &prices.usd_foil, &prices.usd_etched],
+        CardSortKey::PriceEur => [&prices.eur, &prices.eur_foil, &prices.eur_etched],
+        CardSortKey::PriceTix => [&prices.tix, &None, &None],
+        CardSortKey::Name
+        | CardSortKey::Cmc
+        | CardSortKey::Power
+        | CardSortKey::Toughness
+        | CardSortKey::Rarity
+        | CardSortKey::ReleasedAt
+        | CardSortKey::EdhrecRank
+        | CardSortKey::Random
+        | CardSortKey::BestMatch
+        | CardSortKey::CollectorNumber => return None,
+    };
+    let mut sold = finishes.into_iter().flatten();
+    sold.find(|price| !price.is_empty())?.parse().ok()
+}
+
+/// Whether the deal keeps `data` under `key`: a stat sort needs a whole number, and a price sort a
+/// price unless the cards without one go last.
+fn deal_keeps(key: CardSortKey, data: &ScryfallData, unpriced: Unpriced) -> bool {
     let whole =
         |v: Option<&str>| v.is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()));
-    let priced = |v: Option<&str>| v.is_some_and(|s| !s.is_empty());
     match key {
         CardSortKey::Power => whole(data.front_power()),
         CardSortKey::Toughness => whole(data.front_toughness()),
-        CardSortKey::PriceUsd => priced(data.prices.usd.as_deref()),
-        CardSortKey::PriceEur => priced(data.prices.eur.as_deref()),
-        CardSortKey::PriceTix => priced(data.prices.tix.as_deref()),
+        CardSortKey::PriceUsd | CardSortKey::PriceEur | CardSortKey::PriceTix => {
+            unpriced == Unpriced::Last || sold_price(key, data).is_some()
+        }
         CardSortKey::Name
         | CardSortKey::Cmc
         | CardSortKey::Rarity
@@ -337,15 +384,20 @@ fn deal_key_order(
                 (None, None) => Ordering::Equal,
             }
         }
+        CardSortKey::PriceUsd | CardSortKey::PriceEur | CardSortKey::PriceTix => {
+            match (sold_price(key, a), sold_price(key, b)) {
+                (Some(a), Some(b)) => directed(a.total_cmp(&b), direction),
+                (Some(_), None) => Ordering::Less,
+                (None, Some(_)) => Ordering::Greater,
+                (None, None) => Ordering::Equal,
+            }
+        }
         CardSortKey::Name
         | CardSortKey::Cmc
         | CardSortKey::Power
         | CardSortKey::Toughness
         | CardSortKey::Rarity
         | CardSortKey::ReleasedAt
-        | CardSortKey::PriceUsd
-        | CardSortKey::PriceEur
-        | CardSortKey::PriceTix
         | CardSortKey::CollectorNumber
         | CardSortKey::Random => directed(key.compare(a, b), direction),
     }
@@ -544,6 +596,66 @@ mod tests {
             names(&usd),
             ["None", "Star", "Two"],
             "no price, or an empty one, is out"
+        );
+    }
+
+    #[test]
+    fn a_price_sort_reads_the_finish_a_card_is_sold_in_and_a_picked_set_keeps_the_unpriced() {
+        let sold = |name: &str, nonfoil: Option<&str>, foil: Option<&str>, etched: Option<&str>| {
+            let mut card = commander(name);
+            card.scryfall_data.set_name = "neo".to_owned();
+            let prices = &mut card.scryfall_data.prices;
+            prices.usd = nonfoil.map(str::to_owned);
+            prices.usd_foil = foil.map(str::to_owned);
+            prices.usd_etched = etched.map(str::to_owned);
+            prices.eur = prices.usd.clone();
+            prices.eur_foil = prices.usd_foil.clone();
+            prices.eur_etched = prices.usd_etched.clone();
+            prices.tix = nonfoil.map(str::to_owned);
+            card
+        };
+        let saved = vec![
+            sold("Unsold", None, None, None),
+            sold("Foil only", Some(""), Some("10.00"), Some("1.00")),
+            sold("Nonfoil", Some("9.00"), Some("0.10"), None),
+            sold("Blank", Some(""), Some(""), Some("")),
+            sold("Etched only", None, None, Some("2.00")),
+        ];
+        let door = Door::DeckCreation(Format::Commander);
+        for key in [CardSortKey::PriceUsd, CardSortKey::PriceEur] {
+            let mut filter = CardQueryBuilder::new();
+            filter.set_sort(key);
+            let sorted = |filter: &CardQueryBuilder| {
+                let cards = maybeboard_matching(saved.clone(), filter, door);
+                names(&cards).join(", ")
+            };
+            assert_eq!(sorted(&filter), "Etched only, Nonfoil, Foil only", "{key}");
+            filter.set_direction(SortDirection::Descending);
+            assert_eq!(sorted(&filter), "Foil only, Nonfoil, Etched only", "{key}");
+
+            filter.set_set_equals_any(["neo"]);
+            assert_eq!(
+                sorted(&filter),
+                "Foil only, Nonfoil, Etched only, Blank, Unsold",
+                "{key} in a set"
+            );
+            filter.set_direction(SortDirection::Ascending);
+            assert_eq!(
+                sorted(&filter),
+                "Etched only, Nonfoil, Foil only, Blank, Unsold",
+                "{key} in a set"
+            );
+        }
+
+        let mut tix = CardQueryBuilder::new();
+        tix.set_sort(CardSortKey::PriceTix);
+        let cards = maybeboard_matching(saved.clone(), &tix, door);
+        assert_eq!(names(&cards), ["Nonfoil"]);
+        tix.set_set_equals_any(["neo"]);
+        let cards = maybeboard_matching(saved, &tix, door);
+        assert_eq!(
+            names(&cards),
+            ["Nonfoil", "Blank", "Etched only", "Foil only", "Unsold"]
         );
     }
 
