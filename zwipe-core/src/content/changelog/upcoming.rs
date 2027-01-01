@@ -15,6 +15,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "With a Set picked, price, rarity and artist go by the card's printing in that set",
             "With a Set picked, sorting by price puts cards with no price in it last",
+            "Sorting by price ranks a card sold only in foil by its foil price",
             "The Oracle text filter reads both faces of a two-faced card",
             "A failed Undo on Add keeps the swipe, so you can undo it again",
         ],
