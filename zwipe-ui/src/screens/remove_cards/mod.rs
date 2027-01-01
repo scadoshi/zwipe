@@ -9,6 +9,8 @@ mod tests;
 
 pub mod parked;
 
+use std::mem;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -180,6 +182,11 @@ pub enum UndoClaim {
         /// The board it left.
         from: Board,
     },
+    /// The entry recorded when one copy of this card was taken.
+    TookOne {
+        /// The card's printing ID.
+        card_id: Uuid,
+    },
 }
 
 impl UndoClaim {
@@ -198,6 +205,14 @@ impl UndoClaim {
                     ..
                 },
             ) => moved == card_id && left == from,
+            (
+                Self::TookOne { card_id },
+                UndoAction::QuantityChanged {
+                    card_id: changed,
+                    net: -1,
+                    ..
+                },
+            ) => changed == card_id,
             _ => false,
         }
     }
@@ -250,6 +265,9 @@ pub enum Action {
     Keep,
     /// Removes every copy of the card on top, as its right exit commits.
     Remove,
+    /// Takes one copy of the card on top, as Cuts' right exit commits, its write left in
+    /// [`State::take_copy_writes`]. The last copy is removed as [`Action::Remove`] removes it.
+    RemoveOne,
     /// Moves the card on top between the main board and the maybeboard, as its up exit commits. A sideboard card goes to the maybeboard.
     Move,
     /// Undoes the newest swipe.
@@ -261,7 +279,7 @@ pub enum Action {
         /// The entry taken off the undo log.
         taken: Option<UndoAction>,
     },
-    /// The request holding `ticket` went through: [`Effect::DeleteDeckCard`], [`Effect::MoveDeckCard`] or [`Effect::RestoreBoard`].
+    /// The request holding `ticket` went through: [`Effect::DeleteDeckCard`], a [`CopyWrite`], [`Effect::MoveDeckCard`] or [`Effect::RestoreBoard`].
     Landed {
         /// The ticket from the request this answers.
         ticket: Ticket,
@@ -284,6 +302,39 @@ pub enum Action {
     /// The deck was read ahead of a save still out, which is in: the deck is fetched again, and
     /// the pile keeps its place.
     Settled,
+}
+
+/// Which way a [`CopyWrite`] changes a card's count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CopyChange {
+    /// A swipe took one copy.
+    Take,
+    /// An undo puts that copy back. A failure here is the undo's own: the client words it as one.
+    PutBack,
+}
+
+/// A card's new count, for the client to send with [`quantity_request`], after any write of the
+/// card still out, and answer with [`Action::Landed`] or [`Action::Failed`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CopyWrite {
+    /// The ticket to hand back with the reply.
+    pub ticket: Ticket,
+    /// The deck.
+    pub deck_id: Uuid,
+    /// The card's printing ID.
+    pub card_id: Uuid,
+    /// The copies the deck holds once it lands.
+    pub quantity: i32,
+    /// Which way the count goes.
+    pub change: CopyChange,
+}
+
+impl CopyWrite {
+    /// Whether the client must still send this once the screen has gone, as an undo under way is.
+    #[must_use]
+    pub fn outlives_screen(&self) -> bool {
+        self.change == CopyChange::PutBack
+    }
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -478,6 +529,12 @@ pub fn board_request(board: Board) -> HttpPatchDeckCard {
     HttpPatchDeckCard::new(None, Some(board.display_name().to_owned()))
 }
 
+/// The update request that sets a card to `quantity` copies.
+#[must_use]
+pub fn quantity_request(quantity: i32) -> HttpPatchDeckCard {
+    HttpPatchDeckCard::new(Some(quantity), None)
+}
+
 /// Whether the visit has offered the one-time hint yet.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 enum HintOffer {
@@ -512,6 +569,23 @@ enum Pending {
         undo: Option<HeldUndo>,
         /// The entry, handed over by a restore, is flagged where the server's row is not.
         unsaved_flag: bool,
+    },
+    /// One copy of `card_id` taken off its row, which goes from `from` copies to `to`. The change goes on the undo log once it lands.
+    TakeCopy {
+        card_id: Uuid,
+        card_name: String,
+        from: Quantity,
+        to: Quantity,
+        /// Undo was pressed before it landed, so it leaves no entry on the undo log.
+        undone: bool,
+    },
+    /// An undone [`Pending::TakeCopy`] raising the row from `from` copies back to `to`. `swipe` goes back in the history if it fails, and `taken` on the log.
+    PutCopyBack {
+        card_id: Uuid,
+        from: Quantity,
+        to: Quantity,
+        swipe: RemoveAction,
+        taken: Option<UndoAction>,
     },
     /// A move. The board it left, when the deck held it, goes on the undo log once it lands.
     Move {
@@ -632,6 +706,8 @@ pub struct State {
     /// The parked place to put on the stack once the deck is in.
     resume: Option<parked::ParkedRemove>,
     waiting: Vec<(Ticket, Pending)>,
+    /// The count writes no one has taken to send yet.
+    copy_writes: Vec<CopyWrite>,
     generation: Generation,
     hint: HintOffer,
     /// How many writes have been answered, so a resync read before the latest answer is
@@ -661,13 +737,17 @@ impl State {
     /// A reply whose request is no longer waiting changes nothing.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
-        let swiped = matches!(action, Action::Keep | Action::Remove | Action::Move);
+        let swiped = matches!(
+            action,
+            Action::Keep | Action::Remove | Action::RemoveOne | Action::Move
+        );
         // A resync owed since one failed goes out again at the next swipe, undo or landed
         // write, as well as when the connection comes back.
         let retry = matches!(
             action,
             Action::Keep
                 | Action::Remove
+                | Action::RemoveOne
                 | Action::Move
                 | Action::Undo
                 | Action::Landed { .. }
@@ -759,6 +839,10 @@ impl State {
             Action::Remove => {
                 self.swipe_put_back();
                 self.remove()
+            }
+            Action::RemoveOne => {
+                self.swipe_put_back();
+                self.remove_one()
             }
             Action::Move => {
                 self.swipe_put_back();
@@ -897,6 +981,10 @@ impl State {
                     .find(|e| e.card.scryfall_data.id == *card_id)
             {
                 entry.deck_card.board = *to;
+            } else if let Pending::TakeCopy { card_id, to, .. }
+            | Pending::PutCopyBack { card_id, to, .. } = pending
+            {
+                set_copies(&mut self.entries, *card_id, to);
             } else if let Pending::UndoRemove { held: undone, .. } = pending {
                 held.push(undone.card.scryfall_data.id);
             }
@@ -933,7 +1021,9 @@ impl State {
             .iter()
             .filter_map(|a| match a {
                 RemoveAction::Remove { card, .. } => Some(card.scryfall_data.id),
-                RemoveAction::Keep | RemoveAction::MoveBoard { .. } => None,
+                RemoveAction::Keep
+                | RemoveAction::RemoveOne { .. }
+                | RemoveAction::MoveBoard { .. } => None,
             })
             .collect();
         let mut seen = 0_usize;
@@ -945,6 +1035,11 @@ impl State {
                 let newest = !removes.get(seen..).is_some_and(|later| later.contains(&id));
                 newest && board(id).is_none()
             }
+            // A copy taken stands while the row holds fewer than before the swipe.
+            RemoveAction::RemoveOne { card, quantity, .. } => !entries.iter().any(|e| {
+                e.card.scryfall_data.id == card.scryfall_data.id
+                    && *e.deck_card.quantity >= *quantity
+            }),
             RemoveAction::MoveBoard { card, to, .. } => board(card.scryfall_data.id) == Some(*to),
         });
         if let Some(id) = top {
@@ -1009,6 +1104,33 @@ impl State {
                     Vec::new()
                 }
             }
+            // The copy never left, so the row has it back and the card comes back on top for
+            // another try. An undo already out has done both.
+            Some(Pending::TakeCopy {
+                card_id,
+                from,
+                undone,
+                ..
+            }) => {
+                if !self.counting(card_id) {
+                    set_copies(&mut self.entries, card_id, &from);
+                }
+                if undone {
+                    Vec::new()
+                } else {
+                    self.bring_back_swiped(card_id, |action| {
+                        matches!(action, RemoveAction::RemoveOne { .. })
+                    });
+                    vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_REMOVED))]
+                }
+            }
+            Some(Pending::PutCopyBack {
+                card_id,
+                from,
+                swipe,
+                taken,
+                ..
+            }) => self.undo_failed_copy(deck_id, card_id, &from, swipe, taken),
             // The restore failed, so the card stays off the deck and the stack, its swipe back in
             // the history and its undo back on the log, built from the row it would have put back
             // when none was taken.
@@ -1103,8 +1225,9 @@ impl State {
         self.stack.retain_history(|action| {
             if dropped.is_none()
                 && is_swipe(action)
-                && let RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } =
-                    action
+                && let RemoveAction::Remove { card, .. }
+                | RemoveAction::RemoveOne { card, .. }
+                | RemoveAction::MoveBoard { card, .. } = action
                 && card.scryfall_data.id == card_id
             {
                 dropped = Some((**card).clone());
@@ -1191,7 +1314,7 @@ impl State {
     /// board's pile behind the top card. Does nothing while a newer swipe of the card is out.
     fn settle_on_pile(&mut self, card_id: Uuid) {
         let swiped = self.waiting.iter().any(|(_, pending)| {
-            matches!(pending, Pending::Move { card_id: id, .. } | Pending::Remove { card_id: id, .. } if *id == card_id)
+            matches!(pending, Pending::Move { card_id: id, .. } | Pending::Remove { card_id: id, .. } | Pending::TakeCopy { card_id: id, .. } if *id == card_id)
         });
         if swiped {
             return;
@@ -1225,6 +1348,7 @@ impl State {
             .entries
             .iter()
             .filter(|e| board.holds(e.deck_card.board))
+            .filter(|e| !self.took_one(e.card.scryfall_data.id))
             .map(|e| e.card.clone())
             .collect();
         if let Some(only) = &self.only {
@@ -1316,6 +1440,206 @@ impl State {
         self.stack.remove_current_wrapping();
         effects.extend(self.crossings(lands, price));
         effects
+    }
+
+    /// Takes one copy of the top card off its row, drops the card from the stack and asks the
+    /// server for the lower count. A card the rows hold no second copy of goes as
+    /// [`Self::remove`] takes it.
+    fn remove_one(&mut self) -> Vec<Effect> {
+        let Some(deck_id) = self.deck_id else {
+            return Vec::new();
+        };
+        let Some(card) = self.stack.current_wrapping().cloned() else {
+            return Vec::new();
+        };
+        let card_id = card.scryfall_data.id;
+        let Some((board, from)) = self
+            .entry(card_id)
+            .map(|e| (e.deck_card.board, e.deck_card.quantity.clone()))
+        else {
+            return self.remove();
+        };
+        // A count of zero isn't a quantity: the last copy is a delete.
+        let Ok(to) = Quantity::new(from.saturating_sub(1)) else {
+            return self.remove();
+        };
+        let ticket = self.wait(Pending::TakeCopy {
+            card_id,
+            card_name: card.scryfall_data.name.clone(),
+            from: from.clone(),
+            to: to.clone(),
+            undone: false,
+        });
+        self.stack.record(RemoveAction::RemoveOne {
+            card: Box::new(card),
+            board,
+            quantity: *from,
+        });
+        let (lands, price) = (self.land_count(), self.price());
+        set_copies(&mut self.entries, card_id, &to);
+        self.stack.remove_current_wrapping();
+        self.copy_writes.push(CopyWrite {
+            ticket,
+            deck_id,
+            card_id,
+            quantity: *to,
+            change: CopyChange::Take,
+        });
+        let mut effects = vec![Effect::Confirm(Toast::quick(ToastKind::Success, REMOVED))];
+        effects.extend(self.crossings(lands, price));
+        effects
+    }
+
+    /// Hands over the count writes [`Action::RemoveOne`] and its undo asked for since the last
+    /// call, oldest first.
+    #[must_use = "the client sends the writes"]
+    pub fn take_copy_writes(&mut self) -> Vec<CopyWrite> {
+        mem::take(&mut self.copy_writes)
+    }
+
+    /// Puts back the copy `swipe` took. `taken` is its entry off the undo log, `None` when it had
+    /// none; the row already at its old count then means the deck cards view's Undo got there
+    /// first. The row takes the copy at once, so a swipe made before the reply counts from it.
+    fn put_copy_back(
+        &mut self,
+        deck_id: Uuid,
+        swipe: RemoveAction,
+        taken: Option<UndoAction>,
+    ) -> Vec<Effect> {
+        let direction = swipe.exited();
+        let RemoveAction::RemoveOne {
+            card,
+            board,
+            quantity,
+        } = &swipe
+        else {
+            return Vec::new();
+        };
+        let card_id = card.scryfall_data.id;
+        let Some(from) = self.entry(card_id).map(|e| e.deck_card.quantity.clone()) else {
+            return already_changed();
+        };
+        if taken.is_none() && *from >= *quantity {
+            return already_changed();
+        }
+        // A row read before the cut landed still holds the copy, so the old count is the most
+        // this puts back.
+        let Ok(to) = Quantity::new(from.saturating_add(1).min(*quantity)) else {
+            return Vec::new();
+        };
+        let enter = self.send_back(card, *board, direction);
+        set_copies(&mut self.entries, card_id, &to);
+        let ticket = self.wait(Pending::PutCopyBack {
+            card_id,
+            from,
+            to: to.clone(),
+            swipe,
+            taken,
+        });
+        self.copy_writes.push(CopyWrite {
+            ticket,
+            deck_id,
+            card_id,
+            quantity: *to,
+            change: CopyChange::PutBack,
+        });
+        enter.into_iter().collect()
+    }
+
+    /// Settles an undo of a copy taken that went through.
+    fn copy_is_back(&mut self, card_id: Uuid) -> Vec<Effect> {
+        self.settle_on_pile(card_id);
+        let undid = Toast::quick(ToastKind::Success, UNDID_REMOVE);
+        vec![Effect::Confirm(undid)]
+    }
+
+    /// Settles a refused undo of a copy taken: the row goes back to `from` copies and the swipe
+    /// to the history, with its entry on the log. A card swiped again since keeps what that
+    /// swipe made of it.
+    fn undo_failed_copy(
+        &mut self,
+        deck_id: Uuid,
+        card_id: Uuid,
+        from: &Quantity,
+        swipe: RemoveAction,
+        taken: Option<UndoAction>,
+    ) -> Vec<Effect> {
+        if !self.counting(card_id) {
+            set_copies(&mut self.entries, card_id, from);
+        }
+        let action = taken.or_else(|| self.unlogged_copy(&swipe));
+        let swiped_again =
+            self.took_one(card_id) || self.kept_on.iter().any(|(_, kept)| *kept == card_id);
+        if !swiped_again {
+            self.stack.drop_card(card_id);
+            self.stack.record(swipe);
+        }
+        action
+            .map(|action| Effect::RecordUndo { deck_id, action })
+            .into_iter()
+            .collect()
+    }
+
+    /// The undo log entry for the copy `swipe` took, once its undo failed with none taken off the
+    /// log. A change still out goes back to logging itself as it lands.
+    fn unlogged_copy(&mut self, swipe: &RemoveAction) -> Option<UndoAction> {
+        if let Some(undone) = self.waiting_copy(swipe, /* undone */ true) {
+            *undone = false;
+            return None;
+        }
+        let RemoveAction::RemoveOne { card, quantity, .. } = swipe else {
+            return None;
+        };
+        Some(took_one_entry(
+            card.scryfall_data.id,
+            card.scryfall_data.name.clone(),
+            *quantity,
+        ))
+    }
+
+    /// The undone mark of the newest count change still out that `swipe` made, when the mark
+    /// reads `undone`.
+    fn waiting_copy(&mut self, swipe: &RemoveAction, undone: bool) -> Option<&mut bool> {
+        let RemoveAction::RemoveOne { card, .. } = swipe else {
+            return None;
+        };
+        self.waiting.iter_mut().rev().find_map(|(_, p)| {
+            if let Pending::TakeCopy {
+                card_id,
+                undone: mark,
+                ..
+            } = p
+                && *card_id == card.scryfall_data.id
+                && *mark == undone
+            {
+                Some(mark)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Whether a write of `card_id`'s count is still out, which then says what its row holds.
+    fn counting(&self, card_id: Uuid) -> bool {
+        self.waiting.iter().any(|(_, pending)| {
+            matches!(pending, Pending::TakeCopy { card_id: id, .. } | Pending::PutCopyBack { card_id: id, .. } if *id == card_id)
+        })
+    }
+
+    /// Whether a swipe took one copy of `card_id` and no undo has put it back: the deck still
+    /// holds the card, and the pile doesn't deal it again.
+    #[must_use]
+    pub fn took_one(&self, card_id: Uuid) -> bool {
+        let claimed = self.waiting.iter().filter_map(|(_, pending)| {
+            if let Pending::Claim(swipe) = pending {
+                Some(swipe)
+            } else {
+                None
+            }
+        });
+        self.stack.history().iter().chain(claimed).any(|swipe| {
+            matches!(swipe, RemoveAction::RemoveOne { card, .. } if card.scryfall_data.id == card_id)
+        })
     }
 
     /// Moves the top card between the main board and the maybeboard, dropping it from the stack, and asks the server to.
@@ -1431,6 +1755,11 @@ impl State {
             *undone = true;
             return self.undo_move(deck_id, action, None);
         }
+        if let Some(undone) = self.waiting_copy(&action, /* undone */ false) {
+            // Writes of one card go out in order, so the undo follows the change it reverses.
+            *undone = true;
+            return self.put_copy_back(deck_id, action, None);
+        }
         let claim = match &action {
             RemoveAction::Keep => {
                 let undid = Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP));
@@ -1449,6 +1778,9 @@ impl State {
                 };
             }
             RemoveAction::Remove { card, .. } => UndoClaim::Removed {
+                card_id: card.scryfall_data.id,
+            },
+            RemoveAction::RemoveOne { card, .. } => UndoClaim::TookOne {
                 card_id: card.scryfall_data.id,
             },
             RemoveAction::MoveBoard { card, from, .. } => UndoClaim::MovedBoard {
@@ -1509,6 +1841,7 @@ impl State {
                     .chain([held.restore(ticket, deck_id)])
                     .collect()
             }
+            swipe @ RemoveAction::RemoveOne { .. } => self.put_copy_back(deck_id, swipe, taken),
             swipe @ RemoveAction::MoveBoard { .. } => self.undo_move(deck_id, swipe, taken),
         }
     }
@@ -1639,6 +1972,17 @@ impl State {
                 let baseline = *entry.deck_card.quantity;
                 self.record_removal(deck_id, UndoAction::Removed { entry, baseline })
             }
+            Some(Pending::TakeCopy {
+                card_id,
+                card_name,
+                from,
+                undone: false,
+                ..
+            }) => vec![Effect::RecordUndo {
+                deck_id,
+                action: took_one_entry(card_id, card_name, *from),
+            }],
+            Some(Pending::PutCopyBack { card_id, .. }) => self.copy_is_back(card_id),
             Some(Pending::Move {
                 card_id,
                 card_name,
@@ -1852,6 +2196,8 @@ impl State {
                 Pending::Load
                 | Pending::Resync { .. }
                 | Pending::Remove { .. }
+                | Pending::TakeCopy { .. }
+                | Pending::PutCopyBack { .. }
                 | Pending::Move { .. }
                 | Pending::Claim(_)
                 | Pending::UndoRemove { .. }
@@ -1910,6 +2256,8 @@ impl State {
                 Pending::Load
                 | Pending::Resync { .. }
                 | Pending::Remove { .. }
+                | Pending::TakeCopy { .. }
+                | Pending::PutCopyBack { .. }
                 | Pending::Move { .. }
                 | Pending::Claim(_)
                 | Pending::UndoRemove { .. }
@@ -1981,13 +2329,18 @@ impl State {
         })
     }
 
-    /// The cards removed whose delete the server hasn't answered, an undone one left out.
+    /// The cards swiped off, or one copy of them, whose write the server hasn't answered, an undone one left out.
     fn unlanded(&self) -> Vec<Uuid> {
         let mut unlanded = Vec::new();
         for (_, pending) in &self.waiting {
             if let Pending::Remove {
                 card_id,
                 undo: None,
+                ..
+            }
+            | Pending::TakeCopy {
+                card_id,
+                undone: false,
                 ..
             } = pending
             {
@@ -2003,13 +2356,17 @@ impl State {
     pub fn unsettled(&self, card_id: Uuid) -> bool {
         self.waiting.iter().any(|(_, pending)| match pending {
             Pending::Remove { card_id: id, .. }
+            | Pending::TakeCopy { card_id: id, .. }
+            | Pending::PutCopyBack { card_id: id, .. }
             | Pending::Move { card_id: id, .. }
             | Pending::UndoMove { card_id: id, .. }
             | Pending::Reflag { card_id: id }
             | Pending::Restar { card_id: id, .. } => *id == card_id,
             Pending::UndoRemove { held, .. } => held.card.scryfall_data.id == card_id,
             Pending::Claim(
-                RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. },
+                RemoveAction::Remove { card, .. }
+                | RemoveAction::RemoveOne { card, .. }
+                | RemoveAction::MoveBoard { card, .. },
             ) => card.scryfall_data.id == card_id,
             Pending::Claim(RemoveAction::Keep) | Pending::Load | Pending::Resync { .. } => false,
         })
@@ -2041,7 +2398,9 @@ impl State {
             .iter()
             .rev()
             .find_map(|action| match action {
-                RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } => {
+                RemoveAction::Remove { card, .. }
+                | RemoveAction::RemoveOne { card, .. }
+                | RemoveAction::MoveBoard { card, .. } => {
                     Some(&**card).filter(|c| c.scryfall_data.id == card_id)
                 }
                 RemoveAction::Keep => None,
@@ -2140,6 +2499,24 @@ pub fn filtered_empty_note(
         return Some(NOTHING_ON_BOARD);
     }
     (!filter.is_empty()).then_some(NO_MATCHES)
+}
+
+/// Sets the row of `card_id` to `copies`, when `entries` hold one.
+fn set_copies(entries: &mut [DeckEntry], card_id: Uuid, copies: &Quantity) {
+    let mut rows = entries.iter_mut();
+    if let Some(row) = rows.find(|e| e.card.scryfall_data.id == card_id) {
+        row.deck_card.quantity = copies.clone();
+    }
+}
+
+/// The undo log entry for one copy taken of a card the deck held `baseline` of.
+fn took_one_entry(card_id: Uuid, card_name: String, baseline: i32) -> UndoAction {
+    UndoAction::QuantityChanged {
+        card_id,
+        card_name,
+        net: -1,
+        baseline,
+    }
 }
 
 /// The toast for an undo the deck cards view's Undo already did.

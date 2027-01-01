@@ -76,7 +76,17 @@ impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
         let mut model = self.root.model;
-        let effects = model.write().update(action);
+        let (writes, effects) = {
+            let mut model = model.write();
+            let effects = model.update(action);
+            (model.take_copy_writes(), effects)
+        };
+        for write in writes {
+            if self.pile.mounted.get() || write.outlives_screen() {
+                let answer = move |action| self.dispatch(Action::Pile(Box::new(action)));
+                self.pile.set_copies(write, answer);
+            }
+        }
         for effect in effects {
             if self.pile.mounted.get() || effect.outlives_screen() {
                 self.perform(effect);

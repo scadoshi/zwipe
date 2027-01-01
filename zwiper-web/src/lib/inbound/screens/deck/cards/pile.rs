@@ -15,7 +15,9 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards;
-use zwipe_ui::screens::remove_cards::{self, Action, Destination, Effect, State, Status};
+use zwipe_ui::screens::remove_cards::{
+    self, Action, CopyChange, CopyWrite, Destination, Effect, State, Status,
+};
 use zwipe_ui::stack;
 use zwipe_ui::stores::undo;
 use zwipe_ui::telemetry::SharedUsageBuffer;
@@ -228,6 +230,38 @@ impl<M: 'static> Pile<M> {
                 .await
                 .or_landed(|| ());
             landed_or_failed(ticket, deleted.is_some())
+        });
+    }
+
+    /// Sends the card's new count after a cut took one copy or its undo put it back, feeding the
+    /// answer back through `dispatch`.
+    pub(super) fn set_copies<D: Dispatch>(self, write: CopyWrite, dispatch: D) {
+        let CopyWrite {
+            ticket,
+            deck_id,
+            card_id,
+            quantity,
+            change,
+        } = write;
+        let request = remove_cards::quantity_request(quantity);
+        if change == CopyChange::PutBack {
+            let failed = Some(undo::UNDO_FAILED);
+            return self.patch(dispatch, ticket, deck_id, card_id, request, failed);
+        }
+        let authed = self.authed;
+        let failed = self
+            .card_name(card_id)
+            .map(|name| remove_cards::remove_failed(&name));
+        self.write(dispatch, deck_id, card_id, async move {
+            let taken = authed
+                .try_run_quiet("take_copy", |c, s| async move {
+                    c.update_deck_card(deck_id, card_id, &request, &s).await
+                })
+                .await;
+            if let Err(e) = &taken {
+                authed.toast_failed(e, failed.as_deref());
+            }
+            landed_or_failed(ticket, taken.is_ok())
         });
     }
 

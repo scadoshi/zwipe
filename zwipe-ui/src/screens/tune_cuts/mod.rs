@@ -32,8 +32,8 @@ use crate::deck::drawer::{self, DeckDrawer, Verb};
 use crate::deck_signals::DeckFill;
 use crate::generation::Ticket;
 use crate::hint::{Block, HintContent, Role, Span};
-use crate::screens::remove_cards;
 use crate::screens::remove_cards::parked::ParkedRemove;
+use crate::screens::remove_cards::{self, CopyWrite};
 #[cfg(test)]
 use crate::screens::tune_cuts::feedback::Delivery;
 use crate::screens::tune_cuts::feedback::{Attempt, Sent};
@@ -283,7 +283,7 @@ pub fn open_slots(slots: i64) -> String {
 /// One row of the end screen's list: a card the player cut.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CutRow {
-    /// The card, with the copies the deck held of it when the visit last saw it there.
+    /// The card, with the copies the cut took of it.
     Card {
         /// The card.
         card: Box<Card>,
@@ -305,6 +305,9 @@ impl CutRow {
         }
     }
 }
+
+/// The copies one cut takes.
+const COPIES_A_CUT: i32 = 1;
 
 /// What the screen draws under its header.
 #[derive(Debug, Clone, PartialEq)]
@@ -582,9 +585,9 @@ pub struct State {
     /// The cuts made before a leave whose card the deck still held when it was read on the way
     /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
     standing: Vec<Uuid>,
-    /// The cuts' cards with their copies, each kept from the deck's rows while it held the
+    /// The cuts' cards, each kept from the deck's rows while it held the
     /// card or from the swipe that cut it, for the end screen's list once the card is gone.
-    cards: Vec<(Card, i32)>,
+    cards: Vec<Card>,
     /// The cards asked for by [`Effect::FetchCard`].
     fetching: Vec<Uuid>,
 }
@@ -632,7 +635,7 @@ impl State {
             | Action::Read { .. }
             | Action::ReadFailed { .. } => Vec::new(),
             Action::Keep => self.decide(remove_cards::Action::Keep, TuneAction::Keep),
-            Action::Cut => self.decide(remove_cards::Action::Remove, TuneAction::Cut),
+            Action::Cut => self.decide(remove_cards::Action::RemoveOne, TuneAction::Cut),
             Action::Undo => self.undo(),
             Action::More => {
                 let card = self.current_cut().map(|cut| cut.scryfall_data_id);
@@ -645,12 +648,14 @@ impl State {
             }
             Action::Retry => self.retry(),
             Action::Fetched(card) => {
-                self.keep_card(&card, 1);
+                self.keep_card(&card);
                 Vec::new()
             }
             Action::Pile(action) => {
                 let undo_taken = matches!(*action, remove_cards::Action::Taken { .. });
+                let cut_before = self.decided_cuts();
                 let effects = self.pile(*action);
+                self.offer_again(&cut_before);
                 if undo_taken {
                     self.release_undone();
                 }
@@ -705,8 +710,9 @@ impl State {
         let swipes = pile.as_mut().map(|pile| mem::take(&mut pile.history));
         let swipes = swipes.unwrap_or_default();
         for swipe in &swipes {
-            if let RemoveAction::Remove { card, quantity, .. } = swipe {
-                self.keep_card(card, *quantity);
+            if let RemoveAction::Remove { card, .. } | RemoveAction::RemoveOne { card, .. } = swipe
+            {
+                self.keep_card(card);
             }
         }
         let mut swipes = swipes.into_iter();
@@ -739,6 +745,15 @@ impl State {
                     }
                     true
                 }
+                // The deck's row says whether the copy is back: at its old count with the cut
+                // landed, it was put back while the screen was away.
+                Some(RemoveAction::RemoveOne { quantity, .. })
+                    if !unlanded.contains(&id) && self.copies_held(id) >= *quantity =>
+                {
+                    put_back.push(id);
+                    continue;
+                }
+                Some(RemoveAction::RemoveOne { .. }) => true,
                 Some(RemoveAction::Keep) => {
                     if !on_board {
                         dropped_keeps.push(id);
@@ -878,6 +893,40 @@ impl State {
             .retain(|id| shown.iter().take(decided).any(|cut| cut == id));
     }
 
+    /// The decided cards that were cut, by the deck's rows and the swipes. None before the deck
+    /// is in, when no row says so.
+    fn decided_cuts(&self) -> Vec<Uuid> {
+        if self.returning.is_some() || self.pile.status() == remove_cards::Status::Loading {
+            return Vec::new();
+        }
+        let decided = self.shown.iter().take(self.decided()).copied();
+        decided
+            .filter(|id| !self.in_deck(*id) || self.pile.took_one(*id))
+            .collect()
+    }
+
+    /// Puts each cut of `before` that no longer stands right behind the decided ones, so the
+    /// list and the pile's swipes stay in step when one from the middle was refused.
+    fn offer_again(&mut self, before: &[Uuid]) {
+        let refused: Vec<Uuid> = (before.iter().copied())
+            .filter(|id| {
+                self.in_deck(*id) && !self.pile.took_one(*id) && !self.standing.contains(id)
+            })
+            .collect();
+        for id in refused {
+            self.shown.retain(|shown| *shown != id);
+            let at = self.decided();
+            self.shown.insert(at, id);
+        }
+    }
+
+    /// How many copies of `id` the deck's rows hold.
+    fn copies_held(&self, id: Uuid) -> i32 {
+        let mut rows = self.pile.entries().iter();
+        rows.find(|e| e.card.scryfall_data.id == id)
+            .map_or(0, |e| *e.deck_card.quantity)
+    }
+
     /// How many of the shown cuts are decided.
     fn decided(&self) -> usize {
         let decided = match &self.returning {
@@ -925,6 +974,14 @@ impl State {
             deck_id,
             filter: CardQueryBuilder::default(),
         })
+    }
+
+    /// Hands over the count writes the last [`Self::update`] asked for, oldest first: one for a
+    /// cut that took one of several copies and one for its undo. The client takes them after
+    /// every action, sends them before the effects, and answers each through [`Action::Pile`].
+    #[must_use = "the client sends the writes"]
+    pub fn take_copy_writes(&mut self) -> Vec<CopyWrite> {
+        self.pile.take_copy_writes()
     }
 
     fn pile(&mut self, action: remove_cards::Action) -> Vec<Effect> {
@@ -994,12 +1051,12 @@ impl State {
         }
     }
 
-    /// How many of the run's cuts have left the main board.
+    /// How many of the run's cuts the player made.
     fn cut_so_far(&self) -> usize {
         self.cut_ids().len()
     }
 
-    /// The run's cuts that have left the main board, in the order they went: the ones not in
+    /// The run's cuts the player made, a copy or the whole card off the main board, in the order they went: the ones not in
     /// the list because their card had gone before the deck was last read, then the decided
     /// ones. A cut that stands against the deck's rows counts as gone; one undone, kept or put
     /// back is in the deck and not here.
@@ -1009,7 +1066,9 @@ impl State {
         let never_dealt = cuts.filter(|id| !self.shown.contains(id));
         never_dealt
             .chain(decided)
-            .filter(|id| !self.in_deck(*id) || self.standing.contains(id))
+            .filter(|id| {
+                !self.in_deck(*id) || self.standing.contains(id) || self.pile.took_one(*id)
+            })
             .collect()
     }
 
@@ -1018,13 +1077,10 @@ impl State {
     #[must_use]
     pub fn cut_rows(&self) -> Vec<CutRow> {
         let row = |id: Uuid| {
-            let kept = self
-                .cards
-                .iter()
-                .find(|(card, _)| card.scryfall_data.id == id);
-            kept.map_or(CutRow::Loading(id), |(card, copies)| CutRow::Card {
+            let kept = self.cards.iter().find(|card| card.scryfall_data.id == id);
+            kept.map_or(CutRow::Loading(id), |card| CutRow::Card {
                 card: Box::new(card.clone()),
-                copies: *copies,
+                copies: COPIES_A_CUT,
             })
         };
         self.cut_ids().into_iter().map(row).collect()
@@ -1040,32 +1096,30 @@ impl State {
         Some(fill.limit.saturating_sub(fill.count)).filter(|open| *open > 0)
     }
 
-    /// Keeps `card` and its `copies` for the end screen's list.
-    fn keep_card(&mut self, card: &Card, copies: i32) {
+    /// Keeps `card` for the end screen's list.
+    fn keep_card(&mut self, card: &Card) {
         let id = card.scryfall_data.id;
         self.fetching.retain(|asked| *asked != id);
         if !self.holds_card(id) {
-            self.cards.push((card.clone(), copies));
+            self.cards.push(card.clone());
         }
     }
 
     /// Whether the card `id` is kept for the end screen's list.
     fn holds_card(&self, id: Uuid) -> bool {
-        self.cards
-            .iter()
-            .any(|(card, _)| card.scryfall_data.id == id)
+        self.cards.iter().any(|card| card.scryfall_data.id == id)
     }
 
     /// Keeps the card of each cut the deck's rows hold, while they hold it.
     fn keep_cut_cards(&mut self) {
         let cuts = self.run.cuts();
         let entries = self.pile.entries().iter();
-        let found: Vec<(Card, i32)> = entries
+        let found: Vec<Card> = entries
             .filter(|e| {
                 let id = e.card.scryfall_data.id;
                 !self.holds_card(id) && cuts.iter().any(|cut| cut.scryfall_data_id == id)
             })
-            .map(|e| (e.card.clone(), *e.deck_card.quantity))
+            .map(|e| e.card.clone())
             .collect();
         self.cards.extend(found);
     }

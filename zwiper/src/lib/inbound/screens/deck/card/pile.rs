@@ -9,12 +9,11 @@ use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::remove_cards::{
-    self, Action, Destination, Effect, State, Status, UndoClaim,
+    self, Action, CopyChange, CopyWrite, Destination, Effect, State, Status, UndoClaim,
 };
 use zwipe_ui::stack;
 use zwipe_ui::stores::undo as shared_undo;
@@ -158,7 +157,10 @@ impl<M: 'static> Pile<M> {
                 deck_id,
                 card_id,
                 board,
-            } => self.restore_board(dispatch, ticket, deck_id, card_id, board),
+            } => {
+                let request = remove_cards::board_request(board);
+                self.undo_patch(dispatch, ticket, deck_id, card_id, request);
+            }
             mark @ (Effect::RestoreStar { .. } | Effect::RestoreFlag { .. }) => {
                 self.restore_mark(dispatch, &mark);
             }
@@ -296,19 +298,46 @@ impl<M: 'static> Pile<M> {
         });
     }
 
-    /// Undoes a move: sends the card back to the board it left.
-    fn restore_board<D: Dispatch>(
+    /// Sends the card's new count after a cut took one copy or its undo put it back, feeding the
+    /// answer back through `dispatch`.
+    pub(super) fn set_copies<D: Dispatch>(self, write: CopyWrite, dispatch: D) {
+        let CopyWrite {
+            ticket,
+            deck_id,
+            card_id,
+            quantity,
+            change,
+        } = write;
+        let request = remove_cards::quantity_request(quantity);
+        if change == CopyChange::PutBack {
+            return self.undo_patch(dispatch, ticket, deck_id, card_id, request);
+        }
+        let authed = self.authed;
+        self.write(dispatch, deck_id, card_id, async move {
+            let reply = authed
+                .run("take_copy", |c, s| async move {
+                    c.update_deck_card(deck_id, card_id, &request, &s).await
+                })
+                .await;
+            match reply {
+                Some(_) => Action::Landed { ticket },
+                None => Action::Failed { ticket },
+            }
+        });
+    }
+
+    /// Undoes a move or a copy taken: sends `request`, which puts the card's row back.
+    fn undo_patch<D: Dispatch>(
         self,
         dispatch: D,
         ticket: Ticket,
         deck_id: Uuid,
         card_id: Uuid,
-        board: Board,
+        request: HttpPatchDeckCard,
     ) {
         let Self { toast, client, .. } = self;
-        let request = remove_cards::board_request(board);
         // Facade holdout: staged compensation (refresh failure cancels the
-        // entrance; a failed call leaves the move standing).
+        // entrance; a failed call leaves the swipe standing).
         self.write(dispatch, deck_id, card_id, async move {
             let Some(session) = self.fresh_session().await else {
                 return Action::Failed { ticket };
@@ -319,7 +348,7 @@ impl<M: 'static> Pile<M> {
             {
                 Ok(_) => Action::Landed { ticket },
                 Err(e) => {
-                    tracing::warn!("undo board move (update deck card) failed: {e}");
+                    tracing::warn!("undo swipe (update deck card) failed: {e}");
                     toast.error(
                         components::carry_title(shared_undo::UNDO_FAILED),
                         ToastOptions::default(),
@@ -434,6 +463,14 @@ fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
                 ..
             },
         ) => *moved == card_id && *left == from,
+        (
+            UndoClaim::TookOne { card_id },
+            UndoAction::QuantityChanged {
+                card_id: changed,
+                net: -1,
+                ..
+            },
+        ) => *changed == card_id,
         _ => false,
     }
 }

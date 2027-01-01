@@ -1,8 +1,9 @@
 use chrono::Utc;
-use zwipe_core::domain::deck::{Board, Deck};
+use zwipe_core::domain::deck::{Board, Deck, Quantity};
 use zwipe_core::http::contracts::tune::{TuneChart, TuneRatingReason, TuneVerdict};
 
 use super::*;
+use crate::stores::undo::UndoAction;
 use crate::test_support::{card, deck, deck_profile};
 
 /// A deck of `names`, one copy each on the main board.
@@ -2287,4 +2288,201 @@ fn a_thumbs_down_on_a_cut_offers_good_in_this_deck_and_on_an_add_bad_in_this_dec
         !feedback::reasons(List::Adds).contains(&TuneRatingReason::GoodInDeck),
         "an add is never offered praise as what was wrong"
     );
+}
+
+/// A deck of Alpha at `copies`, Bravo at two and Cloud at one, with a saved run that cuts all
+/// three.
+fn with_copies(copies: i32) -> (Deck, State) {
+    let mut built = deck_of(&["Alpha", "Bravo", "Cloud"]);
+    for (entry, held) in built.entries.iter_mut().zip([copies, 2, 1]) {
+        entry.deck_card.quantity = Quantity::new(held).unwrap();
+    }
+    let state = with_saved(&built, &["Alpha", "Bravo", "Cloud"]);
+    (built, state)
+}
+
+fn copies_of(state: &State, built: &Deck, name: &str) -> i32 {
+    state.copies_held(id_of(built, name))
+}
+
+/// The count writes waiting to be sent, each with its ticket and copies.
+fn counts(state: &mut State) -> Vec<(Ticket, i32)> {
+    let writes = state.take_copy_writes().into_iter();
+    writes.map(|write| (write.ticket, write.quantity)).collect()
+}
+
+/// Cuts the card on top and hands back its one count write.
+fn cut_one(state: &mut State) -> (Ticket, i32) {
+    let effects = state.update(Action::Cut);
+    assert_eq!(deletes(&effects), 0);
+    let sent = counts(state);
+    assert_eq!(sent.len(), 1);
+    sent[0]
+}
+
+fn deletes(effects: &[Effect]) -> usize {
+    let is_delete = |effect: &&Effect| {
+        matches!(
+            effect,
+            Effect::Pile(remove_cards::Effect::DeleteDeckCard { .. })
+        )
+    };
+    effects.iter().filter(is_delete).count()
+}
+
+fn pile(state: &mut State, action: remove_cards::Action) -> Vec<Effect> {
+    state.update(Action::Pile(Box::new(action)))
+}
+
+/// Lands the write holding `ticket` and hands back the undo log entry it records.
+fn land(state: &mut State, ticket: Ticket) -> Option<UndoAction> {
+    logged(&pile(state, remove_cards::Action::Landed { ticket }))
+}
+
+fn logged(effects: &[Effect]) -> Option<UndoAction> {
+    effects.iter().find_map(|effect| {
+        if let Effect::Pile(remove_cards::Effect::RecordUndo { action, .. }) = effect {
+            Some(action.clone())
+        } else {
+            None
+        }
+    })
+}
+
+/// Undoes the newest cut once it has landed, its entry `taken` off the undo log, and hands back
+/// the count write that puts the copy back.
+fn undo_landed(state: &mut State, taken: Option<UndoAction>) -> (Ticket, i32) {
+    let asked = state.update(Action::Undo);
+    let claimed = asked.iter().find_map(|effect| {
+        if let Effect::Pile(remove_cards::Effect::TakeUndo { ticket, claim, .. }) = effect {
+            Some((*ticket, *claim))
+        } else {
+            None
+        }
+    });
+    let (ticket, claim) = claimed.expect("a landed cut's undo claims its entry");
+    assert!(taken.as_ref().is_some_and(|entry| claim.matches(entry)));
+    let _ = pile(state, remove_cards::Action::Taken { ticket, taken });
+    counts(state)[0]
+}
+
+#[test]
+fn a_cut_takes_one_copy_and_its_undo_puts_that_copy_back() {
+    let (built, mut state) = with_copies(3);
+    let (ticket, sent) = cut_one(&mut state);
+    assert_eq!(sent, 2);
+    assert_eq!(copies_of(&state, &built, "Alpha"), 2);
+    assert_eq!(top(&state).as_deref(), Some("Bravo"));
+    let entry = land(&mut state, ticket);
+    assert!(matches!(
+        entry,
+        Some(UndoAction::QuantityChanged {
+            net: -1,
+            baseline: 3,
+            ..
+        })
+    ));
+    let (ticket, sent) = undo_landed(&mut state, entry);
+    assert_eq!(sent, 3);
+    assert_eq!(land(&mut state, ticket), None);
+    assert_eq!(copies_of(&state, &built, "Alpha"), 3);
+    assert_eq!(top(&state).as_deref(), Some("Alpha"));
+    assert_eq!(state.cut_rows(), []);
+}
+
+#[test]
+fn a_refused_cut_leaves_every_copy_and_offers_the_card_again() {
+    let (built, mut state) = with_copies(3);
+    let (first, _) = cut_one(&mut state);
+    let (second, _) = cut_one(&mut state);
+    assert_eq!(top(&state).as_deref(), Some("Cloud"));
+    let refused = pile(&mut state, remove_cards::Action::Failed { ticket: first });
+    assert_eq!(copies_of(&state, &built, "Alpha"), 3);
+    assert_eq!(copies_of(&state, &built, "Bravo"), 1);
+    assert_eq!(top(&state).as_deref(), Some("Alpha"));
+    let _ = land(&mut state, second);
+    // The deck read again says the same.
+    let mut server = built.clone();
+    server.entries[1].deck_card.quantity = Quantity::one();
+    let again = load(&mut state, &refused, &server);
+    let _ = load(&mut state, &again, &server);
+    assert_eq!(copies_of(&state, &built, "Alpha"), 3);
+    assert_eq!(top(&state).as_deref(), Some("Alpha"));
+    assert_eq!(cut_one(&mut state).1, 2);
+    assert_eq!(top(&state).as_deref(), Some("Cloud"));
+}
+
+#[test]
+fn a_refused_undo_leaves_the_cut_standing() {
+    let (built, mut state) = with_copies(3);
+    let (ticket, _) = cut_one(&mut state);
+    let entry = land(&mut state, ticket);
+    let (ticket, _) = undo_landed(&mut state, entry.clone());
+    let refused = pile(&mut state, remove_cards::Action::Failed { ticket });
+    assert_eq!(copies_of(&state, &built, "Alpha"), 2);
+    assert_eq!(top(&state).as_deref(), Some("Bravo"));
+    assert_eq!(logged(&refused), entry, "the entry is back on the log");
+    assert_eq!(undo_landed(&mut state, entry).1, 3);
+}
+
+#[test]
+fn cut_undo_and_cut_again_before_any_reply_ends_one_copy_down() {
+    let (built, mut state) = with_copies(3);
+    let mut sent = vec![cut_one(&mut state)];
+    let _ = state.update(Action::Undo);
+    sent.extend(counts(&mut state));
+    assert_eq!(copies_of(&state, &built, "Alpha"), 3);
+    assert_eq!(top(&state).as_deref(), Some("Alpha"));
+    sent.push(cut_one(&mut state));
+    let quantities: Vec<i32> = sent.iter().map(|(_, copies)| *copies).collect();
+    assert_eq!(quantities, [2, 3, 2]);
+    let landed = sent.iter().map(|(ticket, _)| land(&mut state, *ticket));
+    let entries: Vec<UndoAction> = landed.flatten().collect();
+    assert_eq!(entries.len(), 1, "only the cut that stands is logged");
+    assert_eq!(copies_of(&state, &built, "Alpha"), 2);
+    assert_eq!(top(&state).as_deref(), Some("Bravo"));
+}
+
+#[test]
+fn the_last_copy_is_deleted_and_the_end_lists_one_copy_of_each_cut() {
+    let (built, mut state) = with_copies(3);
+    for _ in 0..2 {
+        let (ticket, _) = cut_one(&mut state);
+        let _ = land(&mut state, ticket);
+    }
+    let last = state.update(Action::Cut);
+    assert_eq!(deletes(&last), 1);
+    assert_eq!(counts(&mut state), []);
+    assert_eq!(copies_of(&state, &built, "Cloud"), 0);
+    assert_eq!(state.view(), View::End { cut: 3 });
+    assert_eq!(listed(&state), ["Alpha", "Bravo", "Cloud"]);
+    let one_each = |row: &CutRow| matches!(row, CutRow::Card { copies: 1, .. });
+    assert!(state.cut_rows().iter().all(one_each));
+}
+
+#[test]
+fn a_cut_of_one_copy_stands_after_a_leave_unless_the_copy_is_back() {
+    let (built, mut state) = with_copies(3);
+    let (ticket, _) = cut_one(&mut state);
+    let _ = land(&mut state, ticket);
+    let parked = state.parked().expect("cuts are left undecided");
+    let mut lower = built.clone();
+    lower.entries[0].deck_card.quantity = Quantity::new(2).unwrap();
+    for (server, on_top, held) in [(&lower, "Bravo", 2), (&built, "Alpha", 3)] {
+        let mut back = State::new();
+        let opening = back.update(Action::Open {
+            deck_id: built.deck_profile.id,
+            parked: Some(parked.clone()),
+        });
+        let asked = load(&mut back, &opening, server);
+        let cuts = ["Alpha", "Bravo", "Cloud"].map(|name| cut(&built, name));
+        let run = reading(TuneRunState::Done, TuneStage::Checking, cuts.to_vec());
+        let _ = back.update(Action::Read {
+            ticket: run_ticket(&asked),
+            run: Box::new(run),
+        });
+        assert_eq!(top(&back).as_deref(), Some(on_top));
+        assert_eq!(copies_of(&back, &built, "Alpha"), held);
+        assert_eq!(back.can_undo(), held == 2);
+    }
 }

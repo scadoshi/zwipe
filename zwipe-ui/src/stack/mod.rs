@@ -132,6 +132,15 @@ pub enum RemoveAction {
         /// The copy's finish, so undo puts back the same copy.
         finish: CardFinish,
     },
+    /// Right where a swipe takes one copy: the deck keeps the rest.
+    RemoveOne {
+        /// The card, for undo to show again.
+        card: Box<Card>,
+        /// The board it sits on.
+        board: Board,
+        /// The copies the deck held before the swipe.
+        quantity: i32,
+    },
     /// Up: moved between the main board and the maybeboard.
     MoveBoard {
         /// The moved card.
@@ -149,7 +158,7 @@ impl StackAction for RemoveAction {
     fn exited(&self) -> Direction {
         match self {
             Self::Keep => Direction::Left,
-            Self::Remove { .. } => Direction::Right,
+            Self::Remove { .. } | Self::RemoveOne { .. } => Direction::Right,
             Self::MoveBoard { .. } => Direction::Up,
         }
     }
