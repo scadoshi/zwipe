@@ -8,6 +8,17 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // Searching inside one set, and Undo on Add.
+    Release {
+        version: Version::new(1, 39, 3),
+        date: None,
+        entries: &[
+            "With a Set picked, price, rarity and artist go by the card's printing in that set",
+            "With a Set picked, sorting by price puts cards with no price in it last",
+            "Oracle text, Power and Toughness filters read both faces of a two-faced card",
+            "A failed Undo on Add keeps the swipe, so you can undo it again",
+        ],
+    },
     // The font change, and work that lands after you move on.
     Release {
         version: Version::new(1, 39, 2),
