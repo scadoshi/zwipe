@@ -2,7 +2,7 @@
 
 pub mod pool;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Datelike, Utc};
 use sqlx::types::Json;
 use sqlx::{query, query_scalar};
 use uuid::Uuid;
@@ -15,15 +15,19 @@ use crate::domain::tune::models::{
     CheckedAnswer, Failure, Feature, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
     Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
-use crate::domain::tune::pace::{self, DayReport, Spend};
+use crate::domain::tune::pace::{self, DayReport, RUN_AT_WORK_MICRO_USD, Spend};
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::card::REMOVAL_TTL_DAYS;
 use crate::outbound::sqlx::postgres::Postgres;
 use crate::outbound::sqlx::tune::pool::Depths;
 
-/// The first key of the advisory lock that takes an account's reservations one at a time. The
-/// second key is a hash of the account's id.
-const RESERVE_LOCK: i32 = 0x7475_6e65;
+/// The advisory lock that takes every account's reservations one at a time, since each is held to
+/// what all the runs before it cost. Only the reservation's own transaction holds it.
+const RESERVE_LOCK: i64 = 0x7475_6e65;
+
+/// The first key of the advisory lock that takes an account's requests for more runs one at a
+/// time. The second key is a hash of the account's id.
+const WANT_MORE_LOCK: i32 = 0x7475_6e65;
 
 /// The kind a request for more runs is stored under in `user_events`: who asked and when, one
 /// row an account a UTC day.
@@ -63,7 +67,7 @@ fn run_limit_secs() -> f64 {
 }
 
 /// What `user_id` has run on the UTC day of `now`, and what every run cost that day and month, on
-/// `executor`.
+/// `executor`. A run still at work has no cost yet and counts as [`RUN_AT_WORK_MICRO_USD`].
 async fn used<'c, E>(
     executor: E,
     user_id: Uuid,
@@ -81,15 +85,20 @@ where
                         OR (status = 'pending'
                             AND created_at > $3::timestamptz - make_interval(secs => $2)))
                ) AS "runs_today!",
-               COALESCE(SUM(cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
-               COALESCE(SUM(cost_micro_usd) FILTER (
-                   WHERE created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+               COALESCE(SUM(r.counted), 0)::BIGINT AS "month_micro_usd!",
+               COALESCE(SUM(r.counted) FILTER (
+                   WHERE r.created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
                ), 0)::BIGINT AS "day_micro_usd!"
-           FROM tune_runs
-           WHERE created_at >= date_trunc('month', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
+           FROM (SELECT created_at,
+                        CASE WHEN status = 'pending'
+                              AND created_at > $3::timestamptz - make_interval(secs => $2)
+                             THEN $4 ELSE cost_micro_usd END AS counted
+                 FROM tune_runs) r
+           WHERE r.created_at >= date_trunc('month', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
         user_id,
         run_limit_secs(),
         now,
+        RUN_AT_WORK_MICRO_USD,
     )
     .fetch_one(executor)
     .await?;
@@ -99,6 +108,7 @@ where
             day_micro_usd: row.day_micro_usd,
             month_micro_usd: row.month_micro_usd,
             days_left: pace::days_left(now.date_naive()),
+            days_in_month: u32::from(now.date_naive().num_days_in_month()),
         },
     })
 }
@@ -138,6 +148,7 @@ impl TuneRepository for Postgres {
                 day_micro_usd: row.day_micro_usd,
                 month_micro_usd: row.month_micro_usd,
                 days_left: pace::days_left(now.date_naive()),
+                days_in_month: u32::from(now.date_naive().num_days_in_month()),
             },
             accounts: row.accounts,
             new_accounts: row.new_accounts,
@@ -256,13 +267,9 @@ impl TuneRepository for Postgres {
         now: DateTime<Utc>,
     ) -> Result<Reservation, anyhow::Error> {
         let mut tx = self.pool.begin().await?;
-        query!(
-            "SELECT pg_advisory_xact_lock($1, hashtext($2))",
-            RESERVE_LOCK,
-            key.user_id.to_string(),
-        )
-        .execute(&mut *tx)
-        .await?;
+        query!("SELECT pg_advisory_xact_lock($1)", RESERVE_LOCK)
+            .execute(&mut *tx)
+            .await?;
         let at_work = query!(
             "SELECT id FROM tune_runs
              WHERE deck_id = $1 AND user_id = $2 AND feature = $3 AND deck_fingerprint = $4
@@ -396,7 +403,7 @@ impl TuneRepository for Postgres {
         let mut tx = self.pool.begin().await?;
         query!(
             "SELECT pg_advisory_xact_lock($1, hashtext($2))",
-            RESERVE_LOCK,
+            WANT_MORE_LOCK,
             user_id.to_string(),
         )
         .execute(&mut *tx)

@@ -20,6 +20,7 @@ use chrono::{DateTime, TimeZone, Utc};
 use common::{CardFixture, TUNE_TEST_DOWN_FOR, TUNE_TEST_MODEL, TestApp, card, seed_cards};
 use serde_json::json;
 use sqlx::PgPool;
+use tokio::task::JoinSet;
 use uuid::Uuid;
 use zwipe::domain::access::models::{Feature as AccessFeature, GrantOutcome, NewGrant, Source};
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
@@ -410,4 +411,80 @@ async fn an_email_that_fails_to_send_leaves_the_run_finished(pool: PgPool) {
     ran(&pool, user_id, 2 * DOLLAR, clock()).await;
     run_to_the_end(&tune, &advisor, user_id, deck_id).await;
     assert_eq!(outbox.subjects().len(), 1, "it was tried");
+}
+
+/// `count` verified accounts made in the database alone, for a test that needs many.
+async fn crowd(pool: &PgPool, count: i32) -> Vec<Uuid> {
+    sqlx::query_scalar(
+        "INSERT INTO users (username, email, password_hash)
+         SELECT 'crowd' || n, 'crowd' || n || '@test.local', 'x' FROM generate_series(1, $1) n
+         RETURNING id",
+    )
+    .bind(count)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// Asks for a run of `deck_id` for each of `players` at the same moment, and gives how many got
+/// one.
+async fn rush(pool: &PgPool, players: &[Uuid], deck_id: Uuid, now: DateTime<Utc>) -> usize {
+    let limits = Limits::new(3, 50);
+    let repo = Postgres::from_pool(pool.clone());
+    let mut asking = JoinSet::new();
+    for user_id in players.iter().copied() {
+        let repo = repo.clone();
+        asking.spawn(async move {
+            repo.reserve_run_at(Uuid::new_v4(), &key(user_id, deck_id), limits, now)
+                .await
+                .unwrap()
+        });
+    }
+    let answers = asking.join_all().await;
+    let reserved = |answer: &&Reservation| matches!(answer, Reservation::Reserved);
+    answers.iter().filter(reserved).count()
+}
+
+#[sqlx::test]
+async fn two_hundred_runs_started_at_once_stop_at_the_same_line(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, spender) = account(&app, "spender", clock()).await;
+    let deck_id = app.create_deck(&token, "Two Heavens", "commander").await;
+    let players = crowd(&pool, 200).await;
+    let repo = Postgres::from_pool(pool.clone());
+
+    // $50 over December's 31 days: no runs past $6.2955 on the 1st, at six cents a run at work.
+    let first = Utc.with_ymd_and_hms(2026, 12, 1, 15, 0, 0).unwrap();
+    sqlx::query("ALTER TABLE tune_runs ALTER COLUMN created_at SET DEFAULT '2026-12-01 15:00+00'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(rush(&pool, &players, deck_id, first).await, 105);
+    let used = repo.fetch_used_at(spender, first).await.unwrap();
+    assert_eq!(used.spend.day_micro_usd, 6_300_000, "at work, in the day");
+    assert_eq!(used.spend.month_micro_usd, 6_300_000, "and in the month");
+
+    // A finished run counts what it cost, and one past its time limit what it was charged.
+    sqlx::query("UPDATE tune_runs SET status = 'ok', cost_micro_usd = 50000")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let used = repo.fetch_used_at(spender, first).await.unwrap();
+    assert_eq!(used.spend.month_micro_usd, 105 * 50_000);
+    sqlx::query("UPDATE tune_runs SET status = 'pending', cost_micro_usd = 0")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let later = Utc.with_ymd_and_hms(2026, 12, 1, 23, 0, 0).unwrap();
+    let used = repo.fetch_used_at(spender, later).await.unwrap();
+    assert_eq!(used.spend.month_micro_usd, 0, "no longer at work");
+
+    // With a dollar left on the last day, only the cap stops them: 17 at six cents reach it.
+    let last = Utc.with_ymd_and_hms(2026, 12, 31, 15, 0, 0).unwrap();
+    sqlx::query("ALTER TABLE tune_runs ALTER COLUMN created_at SET DEFAULT '2026-12-31 15:00+00'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    store(&pool, spender, 49 * DOLLAR, later, "ok").await;
+    assert_eq!(rush(&pool, &players, deck_id, last).await, 17);
 }

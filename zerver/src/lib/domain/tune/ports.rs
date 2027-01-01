@@ -282,9 +282,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Option<RunView>, anyhow::Error>> + Send;
 
     /// Stores run `run_id` with `key` as pending, unless a run with `key` is already at work,
-    /// the month's cap is reached, or the account has no runs left under `limits`. An account's
-    /// reservations are taken one at a time, so two requests at once can't both take the last
-    /// run or start two runs on one deck. The account's runs left are the ones
+    /// the month's cap is reached, or the account has no runs left under `limits`. Every account's
+    /// reservations are taken one at a time, so requests at once can't both take the last run,
+    /// start two runs on one deck or spend the same dollar. The account's runs left are the ones
     /// [`TuneRepository::fetch_used_at`] reads at `now`.
     fn reserve_run_at(
         &self,

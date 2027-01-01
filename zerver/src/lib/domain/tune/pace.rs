@@ -1,7 +1,10 @@
-//! How the free daily runs fall when a day's spending runs ahead of the month, and who is told.
+//! How the free daily runs fall when spending runs ahead of the month, and who is told.
 //!
-//! A day's share is what the month's cap had left when the UTC day began, over the days left in
-//! the month, that day included. [`Spend::pace`] holds a day's spend against its share, and
+//! Two lines are held at once, and the one further ahead sets the pace. The day's: a day's share
+//! is what the month's cap had left when the UTC day began, over the days left in the month, that
+//! day included. The month's: by the end of a day, an even month has spent that many days' worth
+//! of its cap, and how far past that the month may be shrinks to nothing by its last day. So the
+//! last day always has runs to give. [`Spend::pace`] holds the spend against both, and
 //! [`Pace::runs`] is what a free account gets a day at that pace.
 
 use std::sync::Arc;
@@ -19,6 +22,18 @@ const SHARES_BEFORE_ONE_RUN: i128 = 2;
 /// The day's shares a day may spend before free accounts get no runs.
 const SHARES_BEFORE_NO_RUNS: i128 = 4;
 
+/// How many even days' spend past its line the month may be before free accounts drop to one run.
+/// Both this and [`MONTH_DAYS_BEFORE_NO_RUNS`] are for a month with every day still to come, and
+/// shrink with the days that are left.
+const MONTH_DAYS_BEFORE_ONE_RUN: i128 = 1;
+
+/// How many even days' spend past its line the month may be before free accounts get no runs.
+const MONTH_DAYS_BEFORE_NO_RUNS: i128 = 3;
+
+/// What a run still at work counts as in the spend that limits the next one, in millionths of a
+/// US dollar: a little over what a run costs, since its own cost is known only when it ends.
+pub const RUN_AT_WORK_MICRO_USD: i64 = 60_000;
+
 /// Millionths of a US dollar in a cent.
 const MICRO_USD_A_CENT: i64 = 10_000;
 
@@ -34,13 +49,21 @@ pub struct Spend {
     pub month_micro_usd: i64,
     /// Days left in the month, the day included.
     pub days_left: u32,
+    /// Days in the month.
+    pub days_in_month: u32,
 }
 
 impl Spend {
-    /// How the day stands against its share of a `monthly_micro_usd` cap. A day at exactly two
-    /// shares, or four, has not passed them.
+    /// How the spend stands against a `monthly_micro_usd` cap: the further ahead of the day's
+    /// pace and the month's. A spend at exactly a limit has not passed it.
     #[must_use]
     pub fn pace(self, monthly_micro_usd: i64) -> Pace {
+        self.day_pace(monthly_micro_usd)
+            .max(self.month_pace(monthly_micro_usd))
+    }
+
+    /// How the day stands against its share of what the month had left.
+    fn day_pace(self, monthly_micro_usd: i64) -> Pace {
         let day = i128::from(self.day_micro_usd);
         let before_today = i128::from(self.month_micro_usd).saturating_sub(day);
         let left = i128::from(monthly_micro_usd)
@@ -56,16 +79,37 @@ impl Spend {
             Pace::Even
         }
     }
+
+    /// How the month stands against an even one at the end of the day.
+    fn month_pace(self, monthly_micro_usd: i64) -> Pace {
+        let cap = i128::from(monthly_micro_usd);
+        let days = i128::from(self.days_in_month);
+        let after_today = i128::from(self.days_left).saturating_sub(1);
+        let so_far = days.saturating_sub(after_today);
+        // Every side times the days in the month twice, so a share is never rounded.
+        let past_the_line = i128::from(self.month_micro_usd)
+            .saturating_mul(days)
+            .saturating_mul(days)
+            .saturating_sub(cap.saturating_mul(so_far).saturating_mul(days));
+        let even_day = cap.saturating_mul(after_today);
+        if past_the_line > even_day.saturating_mul(MONTH_DAYS_BEFORE_NO_RUNS) {
+            Pace::FarAhead
+        } else if past_the_line > even_day.saturating_mul(MONTH_DAYS_BEFORE_ONE_RUN) {
+            Pace::Ahead
+        } else {
+            Pace::Even
+        }
+    }
 }
 
-/// How a day's spending stands against its share of the month.
+/// How spending stands against the day's share and the month's line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Pace {
-    /// Within two shares.
+    /// Within both first limits.
     Even,
-    /// Past two shares.
+    /// Past two of the day's shares, or the month's first limit.
     Ahead,
-    /// Past four shares.
+    /// Past four of the day's shares, or the month's last limit.
     FarAhead,
 }
 
@@ -279,6 +323,7 @@ mod tests {
             day_micro_usd,
             month_micro_usd: before_today.saturating_add(day_micro_usd),
             days_left: days_left(on),
+            days_in_month: u32::from(on.num_days_in_month()),
         }
     }
 
@@ -287,7 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hundred_new_accounts_on_the_first_stop_just_past_four_shares() {
+    fn a_hundred_new_accounts_on_the_first_stop_just_past_the_months_line() {
         let limits = Limits::new(3, 50);
         let mut spent = 0;
         let mut runs = Vec::new();
@@ -304,26 +349,28 @@ mod tests {
             }
             runs.push(ran);
         }
-        // A share is $50 over 31 days, so four come to $6.4516.
+        // An even day is $50 over 31 days. The month's last limit on the 1st is that and three
+        // times 30/31 of it, $6.2955, just under the day's four shares.
         assert_eq!(
-            spent, 6_500_000,
-            "the first run past four shares is the last"
+            spent, 6_300_000,
+            "the first run past the month's line is the last"
         );
         assert_eq!(runs.iter().filter(|ran| **ran == 3).count(), 21);
-        assert_eq!(runs.iter().filter(|ran| **ran == 0).count(), 13);
+        assert_eq!(runs.iter().filter(|ran| **ran == 0).count(), 16);
     }
 
     #[test]
     fn a_share_is_passed_only_by_more_than_it() {
-        // $31 over 31 days: a share is a dollar.
+        // $20 left of $31 over ten days: a share is two dollars, and the month is behind its line.
         for (day, pace) in [
             (0, Pace::Even),
-            (2_000_000, Pace::Even),
-            (2_000_001, Pace::Ahead),
-            (4_000_000, Pace::Ahead),
-            (4_000_001, Pace::FarAhead),
+            (4_000_000, Pace::Even),
+            (4_000_001, Pace::Ahead),
+            (8_000_000, Pace::Ahead),
+            (8_000_001, Pace::FarAhead),
         ] {
-            assert_eq!(spend(day, 0, date(1, 1)).pace(31_000_000), pace, "{day}");
+            let spend = spend(day, 11_000_000, date(1, 22));
+            assert_eq!(spend.pace(31_000_000), pace, "{day}");
         }
     }
 
@@ -348,12 +395,82 @@ mod tests {
 
     #[test]
     fn a_quiet_month_builds_a_bigger_share() {
-        // $10 on the 22nd, ten days left. Unspent, a share is $5; with $40 gone it is $1.
+        // $10 on the 22nd, ten days left. Unspent, a share is $5; with $30 gone it is $2.
         let limits = Limits::new(3, 50);
         let quiet = used(0, spend(10_000_000, 0, date(1, 22)));
         assert_eq!(quiet.runs_left(limits), 3, "two shares, not past them");
-        let busy = used(0, spend(3_000_000, 40_000_000, date(1, 22)));
-        assert_eq!(busy.runs_left(limits), 1, "three shares");
+        let busy = used(0, spend(5_000_000, 30_000_000, date(1, 22)));
+        assert_eq!(busy.runs_left(limits), 1, "two and a half shares");
+    }
+
+    /// Each day of a 31-day month under a $50 cap as its spend and the runs each account got,
+    /// with `accounts` new accounts every day asking for three runs each, one after another.
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "a test: small sums outside a #[test] fn"
+    )]
+    fn a_month_of(accounts: u32) -> Vec<(i64, Vec<u32>)> {
+        let limits = Limits::new(3, 50);
+        let mut before_today = 0;
+        (1..=31)
+            .map(|day| {
+                let mut spent = 0;
+                let mut runs = Vec::new();
+                for _ in 0..accounts {
+                    let mut ran = 0;
+                    for _ in 0..3 {
+                        let so_far = used(ran, spend(spent, before_today, date(1, day)));
+                        if so_far.paused(limits) || so_far.runs_left(limits) == 0 {
+                            break;
+                        }
+                        ran += 1;
+                        spent += RUN_COST;
+                    }
+                    runs.push(ran);
+                }
+                before_today += spent;
+                (spent, runs)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_hundred_new_accounts_every_day_leave_runs_on_every_day() {
+        let month = a_month_of(100);
+        for (day, (_, runs)) in (1..).zip(&month) {
+            let given: u32 = runs.iter().sum();
+            assert!(given >= 20, "day {day} gave {given} runs");
+        }
+        let total: i64 = month.iter().map(|(spent, _)| spent).sum();
+        assert!(total <= 50_000_000, "{total} is past the cap");
+
+        let (first, _) = month.first().unwrap();
+        // 3.5 and 4.5 shares of $50 over 31 days.
+        assert!((5_645_162..=7_258_064).contains(first), "{first} on day 1");
+    }
+
+    #[test]
+    fn a_month_of_a_few_accounts_a_day_never_lowers_the_runs() {
+        for (day, (_, runs)) in (1..).zip(a_month_of(10)) {
+            assert!(runs.iter().all(|ran| *ran == 3), "day {day}: {runs:?}");
+        }
+    }
+
+    #[test]
+    fn the_months_line_is_passed_only_by_more_than_it() {
+        // A $30 cap over April's 30 days: an even day is a dollar, and a day's share is no
+        // limit here because the day itself spent nothing.
+        for (day, month, pace) in [
+            (15, 15_500_000, Pace::Even),
+            (15, 15_500_001, Pace::Ahead),
+            (15, 16_500_000, Pace::Ahead),
+            (15, 16_500_001, Pace::FarAhead),
+            (30, 30_000_000, Pace::Even),
+            (30, 30_000_001, Pace::FarAhead),
+        ] {
+            let spend = spend(0, month, date(4, day));
+            assert_eq!(spend.pace(30_000_000), pace, "{month} on day {day}");
+        }
     }
 
     #[test]
