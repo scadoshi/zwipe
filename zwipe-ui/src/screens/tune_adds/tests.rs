@@ -1,11 +1,14 @@
 use chrono::Utc;
-use zwipe_core::domain::deck::Deck;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::format::Format;
+use zwipe_core::domain::deck::{Board, Deck, DeckCard, Quantity};
 use zwipe_core::http::contracts::tune::{
     TuneChart, TuneRatingReason, TuneRunState, TuneStage, TuneVerdict,
 };
 
 use super::*;
+use crate::screens::add_cards::Reversal;
+use crate::stores::undo::UndoAction;
 use crate::test_support::{card, deck, deck_profile};
 
 /// The run every test reads.
@@ -1026,4 +1029,145 @@ fn a_visit_to_a_run_that_names_no_card_of_the_deck_counts_only_its_own_adds() {
         listed(&state),
         [("Bat".to_owned(), 1), ("Dog".to_owned(), 1)]
     );
+}
+
+/// Adds the card on top, the server making it.
+fn added(state: &mut State) {
+    let card = state.current().cloned().unwrap();
+    let ticket = pile_ticket(&state.update(Action::Add));
+    drop(pile(state, answered(ticket, &card)));
+}
+
+/// The server's answer to the add of `card` that holds `ticket`.
+fn answered(ticket: Ticket, card: &Card) -> add_cards::Action {
+    add_cards::Action::Added {
+        ticket,
+        deck_card: Box::new(DeckCard {
+            deck_id: Uuid::nil(),
+            scryfall_data_id: card.scryfall_data.id,
+            oracle_id: card.scryfall_data.oracle_id.unwrap_or_default(),
+            quantity: Quantity::one(),
+            board: Board::Deck,
+            mvp_at: None,
+            flagged: false,
+            finish: CardFinish::Nonfoil,
+        }),
+    }
+}
+
+/// Undoes the add of `card`, the newest swipe, and returns the ticket of its delete, still out.
+fn undoing(state: &mut State, card: &Card) -> Ticket {
+    let ticket = pile_ticket(&state.update(Action::Undo));
+    let taken = Some(UndoAction::Added {
+        card_id: card.scryfall_data.id,
+        card_name: card.scryfall_data.name.clone(),
+    });
+    let effects = pile(state, add_cards::Action::Taken { ticket, taken });
+    effects
+        .iter()
+        .find_map(|e| match e {
+            Effect::Pile(effect) => {
+                if let add_cards::Effect::UndoAdd { ticket, .. } = &**effect {
+                    Some(*ticket)
+                } else {
+                    None
+                }
+            }
+            Effect::AskAdds { .. }
+            | Effect::ReadRun { .. }
+            | Effect::Record { .. }
+            | Effect::Rate { .. }
+            | Effect::FetchCard { .. } => None,
+        })
+        .unwrap_or_else(|| panic!("no delete in {effects:?}"))
+}
+
+#[test]
+fn an_add_whose_undo_the_server_refused_is_in_the_end() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let mut state = with_adds(&built, &suggested);
+    added(&mut state);
+    let ticket = undoing(&mut state, &suggested[0]);
+    assert_eq!(listed(&state), [], "undone while the delete is out");
+
+    drop(pile(&mut state, add_cards::Action::Failed { ticket }));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 1, .. }), "{view:?}");
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
+}
+
+#[test]
+fn an_add_undone_after_a_refused_undo_is_the_one_that_leaves_the_end() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let mut state = with_adds(&built, &suggested);
+    added(&mut state);
+    let ticket = undoing(&mut state, &suggested[0]);
+    drop(pile(&mut state, add_cards::Action::Failed { ticket }));
+
+    added(&mut state);
+    assert_eq!(
+        listed(&state),
+        [("Bat".to_owned(), 1), ("Cat".to_owned(), 1)]
+    );
+    let ticket = undoing(&mut state, &suggested[1]);
+    drop(pile(&mut state, add_cards::Action::Landed { ticket }));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
+}
+
+#[test]
+fn an_add_undone_while_out_whose_delete_is_refused_is_in_the_end() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let mut state = with_adds(&built, &suggested);
+    let bat = &suggested[0];
+    let ticket = pile_ticket(&state.update(Action::Add));
+    drop(state.update(Action::Undo));
+    drop(pile(&mut state, answered(ticket, bat)));
+    assert_eq!(top(&state).as_deref(), Some("Bat"));
+    assert_eq!(listed(&state), []);
+
+    let refused = add_cards::Action::ReversalRefused(Reversal::Add(bat.scryfall_data.id));
+    drop(pile(&mut state, refused));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 1, .. }), "{view:?}");
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
+}
+
+#[test]
+fn an_undo_refused_after_a_retry_counts_its_add_and_offers_no_undo_of_it() {
+    let built = deck_of(&["Ant"]);
+    let suggested = cards(&["Bat", "Cat"]);
+    let (mut state, ticket) = running(&built);
+    let run = Box::new(reading(TuneRunState::Failed, &suggested[..1]));
+    drop(state.update(Action::Read { ticket, run }));
+    drop(state.update(Action::Fetched(Box::new(suggested[0].clone()))));
+    added(&mut state);
+    let delete = undoing(&mut state, &suggested[0]);
+
+    let ticket = run_ticket(&state.update(Action::Retry));
+    let reply = Box::new(HttpTuneCuts::Running {
+        run_id: RUN,
+        runs_left: 1,
+    });
+    let ticket = run_ticket(&state.update(Action::Asked { ticket, reply }));
+    let run = Box::new(reading(TuneRunState::Done, &suggested[1..]));
+    drop(state.update(Action::Read { ticket, run }));
+    drop(state.update(Action::Fetched(Box::new(suggested[1].clone()))));
+    assert_eq!(state.count(), Some((1, 1)));
+
+    drop(pile(
+        &mut state,
+        add_cards::Action::Failed { ticket: delete },
+    ));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert!(!state.can_undo(), "made on the run since retried");
+    assert_eq!(state.count(), Some((1, 1)));
+    assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
 }

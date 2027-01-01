@@ -2728,6 +2728,13 @@ impl State {
         }
     }
 
+    /// The Search pile's standing swipes, oldest first, each with its card. One comes back as the
+    /// newest when the server refuses its undo.
+    pub fn swiped(&self) -> impl Iterator<Item = (&Card, AddAction)> {
+        let swiped = self.stack.swiped();
+        swiped.map(|(card, action)| (card, *action))
+    }
+
     /// The Search pile's newest standing swipe and its card, which the next [`Action::Undo`] takes back: [`AddAction::Add`] for a card added, [`AddAction::Skip`] for one skipped or, on a dealt pile, passed.
     #[must_use]
     pub fn last_swipe(&self) -> Option<(&Card, AddAction)> {

@@ -288,14 +288,19 @@ impl Driver {
     fn delete_undone_add(self, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
         let failed = self.undo_failed(card_id);
-        self.root.write(Some((deck_id, card_id)), async move {
-            let _deleted = authed
+        self.write((deck_id, card_id), async move {
+            let deleted = authed
                 .try_run_saying(
                     "undo_add",
                     |e| self.failure(failed, || e.user_message_or(undo::UNDO_FAILED)),
                     |c, s| async move { c.delete_undone_deck_card(deck_id, card_id, &s).await },
                 )
                 .await;
+            let add = add_cards::Reversal::Add(card_id);
+            match deleted {
+                Ok(()) => add_cards::Action::Reversed(add),
+                Err(_) => add_cards::Action::ReversalRefused(add),
+            }
         });
     }
 

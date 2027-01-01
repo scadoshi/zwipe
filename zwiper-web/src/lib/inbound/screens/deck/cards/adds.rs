@@ -21,8 +21,8 @@ use components::tune::{
 };
 use components::{
     ADD_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, Mounted, RootModel,
-    ScreenLoadFailed, SwipeLabels, reset_image_ease, share_face, spawn_deck_write, use_back_online,
-    use_details_eye, use_mounted,
+    ScreenLoadFailed, SwipeLabels, reset_image_ease, share_face, use_back_online, use_details_eye,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -292,8 +292,8 @@ impl Driver {
         if let Ok(mut out) = undone_out.try_write() {
             out.insert(card_id);
         }
-        spawn_deck_write(deck_id, card_id, async move {
-            let _deleted = authed
+        self.write((deck_id, card_id), async move {
+            let deleted = authed
                 .try_run_saying(
                     "undo_add",
                     |e| e.user_message_or(undo::UNDO_FAILED),
@@ -302,6 +302,11 @@ impl Driver {
                 .await;
             if let Ok(mut out) = undone_out.try_write() {
                 out.remove(&card_id);
+            }
+            let add = add_cards::Reversal::Add(card_id);
+            match deleted {
+                Ok(()) => add_cards::Action::Reversed(add),
+                Err(_) => add_cards::Action::ReversalRefused(add),
             }
         });
     }

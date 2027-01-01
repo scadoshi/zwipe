@@ -43,7 +43,7 @@ pub use crate::screens::tune_run::{
     BACK_NEXT_MONTH, DOWN, NO_RUNS_LEFT, OFF, PAUSED, READING, RUNS_KEPT, Reset, Step, Stopped,
     checking, runs_left,
 };
-use crate::stack::Direction;
+use crate::stack::{AddAction, Direction};
 
 /// The screen's title.
 pub const TITLE: &str = "Adds";
@@ -357,10 +357,6 @@ pub struct State {
     cards: Vec<Card>,
     /// The cards asked for by [`Effect::FetchCard`].
     fetching: Vec<Uuid>,
-    /// The visit's standing swipes, oldest first, as the pile holds them.
-    decisions: Vec<(Uuid, TuneAction)>,
-    /// How many of the pile's swipes were made on a run since retried, which Undo leaves alone.
-    base: usize,
 }
 
 impl Default for State {
@@ -375,8 +371,6 @@ impl Default for State {
             held: Vec::new(),
             cards: Vec::new(),
             fetching: Vec::new(),
-            decisions: Vec::new(),
-            base: 0,
         }
     }
 }
@@ -502,8 +496,7 @@ impl State {
     }
 
     /// Brings the lists in line with the pile: a dealt card the pile no longer holds, as after
-    /// an add the server refused because the deck holds the card, is left out, and only the
-    /// swipes the pile still holds stand.
+    /// an add the server refused because the deck holds the card, is left out.
     fn settle(&mut self) {
         let pile = &self.pile;
         let left_out = &mut self.left_out;
@@ -514,9 +507,6 @@ impl State {
             }
             held
         });
-        self.decisions
-            .retain(|(id, _)| pile.card_dealt(*id).is_some());
-        self.decisions.truncate(pile.swipes());
     }
 
     /// Asks for each of the run's cards not asked for yet.
@@ -553,7 +543,7 @@ impl State {
             let Some(card) = self.card(id) else {
                 break;
             };
-            let swiped = self.decisions.iter().any(|(decided, _)| *decided == id);
+            let swiped = (self.pile.swiped()).any(|(card, _)| card.scryfall_data.id == id);
             if swiped {
                 self.left_out.push(id);
             } else if self.holds(card) {
@@ -578,6 +568,11 @@ impl State {
         self.cards.iter().find(|card| card.scryfall_data.id == id)
     }
 
+    /// Whether `card` is one of the adds dealt from the run being shown.
+    fn is_dealt(&self, card: &Card) -> bool {
+        self.dealt.contains(&card.scryfall_data.id)
+    }
+
     /// Whether the deck holds `card` on any board, in this printing or another.
     fn holds(&self, card: &Card) -> bool {
         let oracle_id = card.scryfall_data.oracle_id;
@@ -600,7 +595,6 @@ impl State {
         let before = self.pile.swipes();
         let mut effects = self.pile(add_cards::Action::Swipe(side));
         if self.pile.swipes() > before {
-            self.decisions.push((card_id, said));
             effects.extend(self.record(Some(card_id), said));
         }
         effects
@@ -629,7 +623,6 @@ impl State {
         self.dealt.clear();
         self.left_out.clear();
         self.fetching.clear();
-        self.base = self.pile.swipes();
         self.pending = Pending::Adds;
         self.pile(add_cards::Action::Deal {
             deck_id,
@@ -710,10 +703,10 @@ impl State {
     /// The run's cards the deck holds, as the end tells of them: the ones the deck held when
     /// their turn came, in the run's order, then the visit's standing adds, oldest first.
     fn added_ids(&self) -> impl Iterator<Item = Uuid> + '_ {
-        let decisions = self.decisions.iter();
-        let added = decisions.filter(|(_, said)| *said == TuneAction::Add);
+        let swiped = self.pile.swiped();
+        let added = swiped.filter(|(_, action)| *action == AddAction::Add);
         let held = self.held.iter().copied();
-        held.chain(added.map(|(id, _)| *id))
+        held.chain(added.map(|(card, _)| card.scryfall_data.id))
     }
 
     /// How many of the run's cards the deck holds: the ones it held when their turn came, and
@@ -752,7 +745,8 @@ impl State {
         if self.run.phase() != Phase::Done || self.dealt.is_empty() || !self.settled() {
             return None;
         }
-        let decided = self.pile.swipes().saturating_sub(self.base);
+        let swiped = self.pile.swiped();
+        let decided = swiped.filter(|(card, _)| self.is_dealt(card)).count();
         let at = decided.saturating_add(1).min(self.dealt.len());
         Some((at, self.dealt.len()))
     }
@@ -789,10 +783,11 @@ impl State {
         self.current_add().and_then(|_| self.pile.current())
     }
 
-    /// Whether a decision this visit can still be undone.
+    /// Whether the newest swipe can be undone: one made on a run since retried can't.
     #[must_use]
     pub fn can_undo(&self) -> bool {
-        self.pile.can_undo() && self.pile.swipes() > self.base
+        let newest = self.pile.last_swipe();
+        newest.is_some_and(|(card, _)| self.is_dealt(card))
     }
 
     /// The pile: the deck, its drawer and its entries, as Add reads them.

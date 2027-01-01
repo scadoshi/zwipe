@@ -452,6 +452,12 @@ impl<A> CardStack<A> {
         true
     }
 
+    /// A linear stack's standing swipes, oldest first, each with its card.
+    pub fn swiped(&self) -> impl Iterator<Item = (&Card, &A)> {
+        let first = self.index.saturating_sub(self.history.len());
+        self.cards.iter().skip(first).zip(&self.history)
+    }
+
     /// Drops from a linear stack each swiped card, with its history entry, that `keep` turns down, so undo steps past it. The newest swipes sit just behind the cursor, one card each.
     pub fn retain_swiped(&mut self, mut keep: impl FnMut(&Card, &A) -> bool) {
         let Some(first) = self.index.checked_sub(self.history.len()) else {
