@@ -438,11 +438,11 @@ fn resident_kb() -> usize {
 }
 
 /// Compares and times the pool on a whole card catalog. Reads the catalog's address from
-/// `TUNE_POOL_CATALOG_URL` and writes nothing to it.
+/// `WORKSHOP_POOL_CATALOG_URL` and writes nothing to it.
 #[tokio::test]
-#[ignore = "needs a full card catalog: set TUNE_POOL_CATALOG_URL"]
+#[ignore = "needs a full card catalog: set WORKSHOP_POOL_CATALOG_URL"]
 async fn on_a_full_catalog_the_pool_from_memory_equals_the_single_query_and_is_timed() {
-    let url = std::env::var("TUNE_POOL_CATALOG_URL").unwrap();
+    let url = std::env::var("WORKSHOP_POOL_CATALOG_URL").unwrap();
     let pool = PgPool::connect(&url).await.unwrap();
     let repo = Postgres::from_pool(pool.clone());
 
@@ -758,7 +758,7 @@ async fn listed_names(pool: &PgPool, deck: &ParityDeck, data: PlayData) -> (Vec<
 /// Compares the list of every [`PARITY_DECKS`] deck with the prototype's, prints the first ten
 /// places that differ for each, and fails if any deck differs.
 async fn compare_with_the_prototype(data: PlayData) {
-    let url = std::env::var("TUNE_POOL_CATALOG_URL").unwrap();
+    let url = std::env::var("WORKSHOP_POOL_CATALOG_URL").unwrap();
     let pool = PgPool::connect(&url).await.unwrap();
     let mut differing = Vec::new();
     for deck in &PARITY_DECKS {
@@ -801,9 +801,9 @@ async fn compare_with_the_prototype(data: PlayData) {
 
 /// The list a model picks from is the prototype's, name for name and in order, when the pool
 /// comes from a whole card catalog and the play data is what the prototype read. Reads the
-/// catalog's address from `TUNE_POOL_CATALOG_URL` and writes nothing to it.
+/// catalog's address from `WORKSHOP_POOL_CATALOG_URL` and writes nothing to it.
 #[tokio::test]
-#[ignore = "passes only on the prototype's own card catalog, whose ranks and legalities the dev catalog doesn't share: set TUNE_POOL_CATALOG_URL"]
+#[ignore = "passes only on the prototype's own card catalog, whose ranks and legalities the dev catalog doesn't share: set WORKSHOP_POOL_CATALOG_URL"]
 async fn on_a_full_catalog_the_list_is_the_prototypes_given_its_play_data() {
     compare_with_the_prototype(PlayData::Prototype).await;
 }
@@ -811,7 +811,7 @@ async fn on_a_full_catalog_the_list_is_the_prototypes_given_its_play_data() {
 /// The same comparison with the catalog's own play data for each commander, which is every
 /// input a run reads. It holds only on a catalog whose play data is the prototype's.
 #[tokio::test]
-#[ignore = "passes only on the prototype's own card catalog with the play data the prototype read loaded into commander_synergy, which neither the dev catalog nor the harness one holds: set TUNE_POOL_CATALOG_URL"]
+#[ignore = "passes only on the prototype's own card catalog with the play data the prototype read loaded into commander_synergy, which neither the dev catalog nor the harness one holds: set WORKSHOP_POOL_CATALOG_URL"]
 async fn on_a_full_catalog_the_list_is_the_prototypes_with_the_catalogs_play_data() {
     compare_with_the_prototype(PlayData::Catalog).await;
 }

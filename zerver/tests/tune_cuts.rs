@@ -19,7 +19,8 @@ use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
 use common::{
-    CardFixture, TUNE_TEST_DOWN_FOR, TUNE_TEST_MODEL, TUNE_TEST_OPERATOR, TestApp, card, seed_cards,
+    CardFixture, TestApp, WORKSHOP_TEST_DOWN_FOR, WORKSHOP_TEST_MODEL, WORKSHOP_TEST_OPERATOR,
+    card, seed_cards,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -161,9 +162,9 @@ impl Tune {
     ) -> Self {
         let checking = Checking {
             each_cut: true,
-            model: TUNE_TEST_MODEL.to_owned(),
+            model: WORKSHOP_TEST_MODEL.to_owned(),
         };
-        let models = (TUNE_TEST_MODEL, checking);
+        let models = (WORKSHOP_TEST_MODEL, checking);
         Self::with_models(pool, limits, advisor, audience, models).await
     }
 
@@ -541,7 +542,7 @@ async fn a_run_proposes_checks_each_cut_and_shows_the_ones_that_pass(pool: PgPoo
     assert_eq!(
         stored,
         (
-            TUNE_TEST_MODEL.to_owned(),
+            WORKSHOP_TEST_MODEL.to_owned(),
             "cuts-21".to_owned(),
             "cuts".to_owned()
         )
@@ -1557,7 +1558,7 @@ async fn a_call_dropped_at_its_time_limit_costs_what_it_had_reported(pool: PgPoo
             "failed".to_owned(),
             12_000,
             800,
-            cost_micro_usd(TUNE_TEST_MODEL, HUNG)
+            cost_micro_usd(WORKSHOP_TEST_MODEL, HUNG)
         )]
     );
     assert_eq!(tune.status(&token).await["runs_left"], 3);
@@ -1583,7 +1584,7 @@ async fn a_run_stopped_at_its_own_limit_costs_what_its_open_calls_had_reported(p
         tune.run(&token, &run_id).await["stage"] == "checking" && tune.checked().len() == 2
     })
     .await;
-    let hung = cost_micro_usd(TUNE_TEST_MODEL, HUNG);
+    let hung = cost_micro_usd(WORKSHOP_TEST_MODEL, HUNG);
     pass_time(models::RUN_LIMIT).await;
     until("the run ends", async || tune.runs().await[0].0 == "failed").await;
     assert_eq!(
@@ -1948,7 +1949,7 @@ const PROPOSER_CALL_COST: i64 = 39_000;
 async fn unchecked(pool: PgPool, advisor: ScriptedAdvisor) -> Tune {
     let checking = Checking {
         each_cut: false,
-        model: TUNE_TEST_MODEL.to_owned(),
+        model: WORKSHOP_TEST_MODEL.to_owned(),
     };
     let models = (PROPOSER, checking);
     Tune::with_models(pool, default_limits(), advisor, Audience::Granted, models).await
@@ -2119,10 +2120,10 @@ async fn a_refused_proposal_falls_back_to_the_checking_model_and_its_checks(pool
         models(&tune),
         [
             PROPOSER,
-            TUNE_TEST_MODEL,
-            TUNE_TEST_MODEL,
-            TUNE_TEST_MODEL,
-            TUNE_TEST_MODEL
+            WORKSHOP_TEST_MODEL,
+            WORKSHOP_TEST_MODEL,
+            WORKSHOP_TEST_MODEL,
+            WORKSHOP_TEST_MODEL
         ],
         "the refusal, then a proposal, two checks and a refill"
     );
@@ -2340,7 +2341,7 @@ async fn stored_read(tune: &Tune) -> Option<String> {
 fn operator_mails(tune: &Tune) -> usize {
     let sent = tune.app.emails.sent.lock().unwrap();
     sent.iter()
-        .filter(|email| email.to == TUNE_TEST_OPERATOR)
+        .filter(|email| email.to == WORKSHOP_TEST_OPERATOR)
         .count()
 }
 
@@ -2390,7 +2391,7 @@ async fn a_provider_refusal_fails_the_run_as_down_uses_no_run_and_holds_tune_dow
 
     // After the window the next run asks the provider again. Still refused: Tune is down once
     // more, and the operator isn't mailed a second time that day.
-    tokio::time::sleep(TUNE_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
+    tokio::time::sleep(WORKSHOP_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
     assert_eq!(
         tune.status(&token).await.get("down"),
         None,
@@ -2408,7 +2409,7 @@ async fn a_provider_refusal_fails_the_run_as_down_uses_no_run_and_holds_tune_dow
     assert_eq!(operator_mails(&tune), 1, "one mail a day");
 
     // The window passes and the provider answers: a run as any other.
-    tokio::time::sleep(TUNE_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
+    tokio::time::sleep(WORKSHOP_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
     tune.script(&[charge()], &[CHARGE]);
     let (_, run) = tune.finished(&token, deck_id).await;
     assert_eq!(run["state"], "done", "{run}");

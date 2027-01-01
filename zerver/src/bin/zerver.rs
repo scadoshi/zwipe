@@ -87,8 +87,8 @@ async fn run() -> anyhow::Result<()> {
     }
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
     let advisor = tune_advisor(config.tune.anthropic_api_key.as_ref(), config.tune.scripted);
-    let pace_owner = config.tune.alert_email.map(|address| Operator {
-        sender: Arc::<Resend>::clone(&resend),
+    let operator = config.tune.operator_email.map(|address| Operator {
+        sender: resend,
         address,
     });
     let tune_service = tune::services::Service::new(
@@ -109,12 +109,9 @@ async fn run() -> anyhow::Result<()> {
             audience: config.tune.audience,
             down_for: config.tune.down_for,
         },
-        config.tune.operator_email.map(|address| Operator {
-            sender: resend,
-            address,
-        }),
+        operator.clone(),
     )
-    .with_pace_alerts(pace_owner);
+    .with_pace_alerts(operator);
     tune_service.fail_lost_runs().await;
     tune_service.note_pace_at_start().await;
     // On its own task: the server takes requests while the cards Adds picks from are read.
@@ -165,7 +162,10 @@ fn tune_advisor(
     match (api_key, scripted) {
         (Some(api_key), _) => Some(Arc::new(Anthropic::new(api_key.to_owned()))),
         (None, Some(state)) => {
-            tracing::warn!(?state, "TUNE_ADVISOR=scripted: Tune answers from a script");
+            tracing::warn!(
+                ?state,
+                "WORKSHOP_ADVISOR=scripted: Tune answers from a script"
+            );
             Some(Arc::new(DevAdvisor::new(state)))
         }
         (None, None) => {

@@ -98,68 +98,66 @@ const API_BASE_URL_DEFAULT: &str = zwipe_core::domain::site::API_BASE;
 const ANTHROPIC_API_KEY_KEY: &str = "ANTHROPIC_API_KEY";
 
 /// Environment variable key for the model Tune asks.
-const TUNE_MODEL_KEY: &str = "TUNE_MODEL";
+const WORKSHOP_MODEL_KEY: &str = "WORKSHOP_MODEL";
 
 /// Default Tune model: the owner's pick, about a fifth of a cent a run.
-const TUNE_MODEL_DEFAULT: &str = "claude-sonnet-5-6";
+const WORKSHOP_MODEL_DEFAULT: &str = "claude-sonnet-5-6";
 
 /// Environment variable key for the fresh Tune runs one account gets per UTC day.
-const TUNE_DAILY_RUNS_KEY: &str = "TUNE_DAILY_RUNS";
+const WORKSHOP_DAILY_RUNS_KEY: &str = "WORKSHOP_DAILY_RUNS";
 
 /// Default fresh Tune runs per account per UTC day.
-const TUNE_DAILY_RUNS_DEFAULT: u32 = 3;
+const WORKSHOP_DAILY_RUNS_DEFAULT: u32 = 3;
 
 /// Environment variable key for what every account's Tune runs together may cost per UTC month,
 /// in whole US dollars.
-const TUNE_MONTHLY_USD_KEY: &str = "TUNE_MONTHLY_USD";
+const WORKSHOP_MONTHLY_USD_KEY: &str = "WORKSHOP_MONTHLY_USD";
 
 /// Default monthly Tune cap, in whole US dollars.
-const TUNE_MONTHLY_USD_DEFAULT: u32 = 50;
+const WORKSHOP_MONTHLY_USD_DEFAULT: u32 = 100;
 
 /// Environment variable key for how hard the model works on a Cuts run's proposal.
-const TUNE_PROPOSE_EFFORT_KEY: &str = "TUNE_PROPOSE_EFFORT";
+const WORKSHOP_PROPOSE_EFFORT_KEY: &str = "WORKSHOP_PROPOSE_EFFORT";
 
 /// Environment variable key for how hard the model works on each check of a Cuts run.
-const TUNE_VERIFY_EFFORT_KEY: &str = "TUNE_VERIFY_EFFORT";
+const WORKSHOP_VERIFY_EFFORT_KEY: &str = "WORKSHOP_VERIFY_EFFORT";
 
 /// Environment variable key for how long Tune stays down after the AI provider refuses a call
 /// for the account's own standing, in seconds.
-const TUNE_DOWN_SECONDS_KEY: &str = "TUNE_DOWN_SECONDS";
+const WORKSHOP_DOWN_SECONDS_KEY: &str = "WORKSHOP_DOWN_SECONDS";
 
 /// Default time Tune stays down after such a refusal: five minutes.
-const TUNE_DOWN_SECONDS_DEFAULT: u32 = 300;
+const WORKSHOP_DOWN_SECONDS_DEFAULT: u32 = 300;
 
-/// Environment variable key for the address that hears of the day's first such refusal.
-const TUNE_OPERATOR_EMAIL_KEY: &str = "TUNE_OPERATOR_EMAIL";
-
-/// Environment variable key for the address that hears when the free daily runs fall.
-const TUNE_ALERT_EMAIL_KEY: &str = "TUNE_ALERT_EMAIL";
+/// Environment variable key for the address that hears of the day's first such refusal, and
+/// when the free daily runs fall.
+const WORKSHOP_OPERATOR_EMAIL_KEY: &str = "WORKSHOP_OPERATOR_EMAIL";
 
 /// Environment variable key for which advisor Tune asks. Unset, it is the real model.
-const TUNE_VERIFY_KEY: &str = "TUNE_VERIFY";
+const WORKSHOP_VERIFY_KEY: &str = "WORKSHOP_VERIFY";
 
-/// The value of `TUNE_VERIFY` that has a model check each cut.
-const TUNE_VERIFY_ON: &str = "on";
+/// The value of `WORKSHOP_VERIFY` that has a model check each cut.
+const WORKSHOP_VERIFY_ON: &str = "on";
 
-/// The value of `TUNE_VERIFY` that shows each cut the code's checks keep.
-const TUNE_VERIFY_OFF: &str = "off";
+/// The value of `WORKSHOP_VERIFY` that shows each cut the code's checks keep.
+const WORKSHOP_VERIFY_OFF: &str = "off";
 
 /// Environment variable for the model that checks each cut and that a refused run falls back to.
-const TUNE_VERIFY_MODEL_KEY: &str = "TUNE_VERIFY_MODEL";
+const WORKSHOP_VERIFY_MODEL_KEY: &str = "WORKSHOP_VERIFY_MODEL";
 
-/// The checking model when `TUNE_VERIFY_MODEL` is unset.
-const TUNE_VERIFY_MODEL_DEFAULT: &str = "claude-haiku-5-5";
+/// The checking model when `WORKSHOP_VERIFY_MODEL` is unset.
+const WORKSHOP_VERIFY_MODEL_DEFAULT: &str = "claude-haiku-5-5";
 
-const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
+const WORKSHOP_ADVISOR_KEY: &str = "WORKSHOP_ADVISOR";
 
-/// The one value `TUNE_ADVISOR` takes: the scripted advisor, for local work.
-const TUNE_ADVISOR_SCRIPTED: &str = "scripted";
+/// The one value `WORKSHOP_ADVISOR` takes: the scripted advisor, for local work.
+const WORKSHOP_ADVISOR_SCRIPTED: &str = "scripted";
 
 /// Environment variable key for who Tune is open to. Unset, it is accounts with a grant.
-const TUNE_ACCESS_KEY: &str = "TUNE_ACCESS";
+const WORKSHOP_ACCESS_KEY: &str = "WORKSHOP_ACCESS";
 
 /// Environment variable key for the state the scripted advisor shows.
-const TUNE_SCRIPTED_STATE_KEY: &str = "TUNE_SCRIPTED_STATE";
+const WORKSHOP_SCRIPTED_STATE_KEY: &str = "WORKSHOP_SCRIPTED_STATE";
 
 /// What the scripted advisor makes every request for cuts end in, so each screen can be seen
 /// without a model.
@@ -178,12 +176,12 @@ pub enum ScriptedState {
     /// The month's spend has reached its cap.
     Paused,
     /// The model's service refuses every call, as with no credit left: the first run fails as
-    /// that kind of failure and Tune is down for `TUNE_DOWN_SECONDS` after it.
+    /// that kind of failure and Tune is down for `WORKSHOP_DOWN_SECONDS` after it.
     Down,
 }
 
 impl ScriptedState {
-    /// Every state with the name `TUNE_SCRIPTED_STATE` takes for it.
+    /// Every state with the name `WORKSHOP_SCRIPTED_STATE` takes for it.
     const NAMES: [(&'static str, Self); 6] = [
         ("cuts", Self::Cuts),
         ("zero_cuts", Self::ZeroCuts),
@@ -200,41 +198,39 @@ pub struct TuneConfig {
     /// The Anthropic API key (`ANTHROPIC_API_KEY`). `None` when unset or blank: Tune is off and
     /// no model is ever called.
     pub anthropic_api_key: Option<String>,
-    /// The model that proposes a Cuts run's cuts (`TUNE_MODEL`). Defaults to
+    /// The model that proposes a Cuts run's cuts (`WORKSHOP_MODEL`). Defaults to
     /// `claude-sonnet-5-6`.
     pub model: String,
-    /// Whether a model checks each cut before it is shown (`TUNE_VERIFY`: `on`, or `off`, the
-    /// default), and the model that does (`TUNE_VERIFY_MODEL`, default `claude-haiku-5-5`),
+    /// Whether a model checks each cut before it is shown (`WORKSHOP_VERIFY`: `on`, or `off`, the
+    /// default), and the model that does (`WORKSHOP_VERIFY_MODEL`, default `claude-haiku-5-5`),
     /// which is also the one a run falls back to, with a check of each cut, when the proposing
     /// model refuses.
     pub checking: Checking,
-    /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`),
+    /// Fresh runs one account gets per UTC day across every Tune feature (`WORKSHOP_DAILY_RUNS`),
     /// unless its grant carries a number of its own. Defaults to 3.
     pub daily_runs: u32,
     /// What every account's runs together may cost per UTC month, in whole US dollars
-    /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
+    /// (`WORKSHOP_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 100.
     pub monthly_usd: u32,
-    /// How hard the model works on a Cuts run's proposal (`TUNE_PROPOSE_EFFORT`, default `low`)
-    /// and on each cut's check (`TUNE_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
+    /// How hard the model works on a Cuts run's proposal (`WORKSHOP_PROPOSE_EFFORT`, default `low`)
+    /// and on each cut's check (`WORKSHOP_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
     /// `high`. Lower is faster and cheaper.
     pub efforts: Efforts,
-    /// Who Tune is open to (`TUNE_ACCESS`): `granted`, the default, for accounts with a live
+    /// Who Tune is open to (`WORKSHOP_ACCESS`): `granted`, the default, for accounts with a live
     /// `tune` grant only, or `everyone`.
     pub audience: Audience,
-    /// The scripted advisor's state when `TUNE_ADVISOR=scripted` (`TUNE_SCRIPTED_STATE`,
+    /// The scripted advisor's state when `WORKSHOP_ADVISOR=scripted` (`WORKSHOP_SCRIPTED_STATE`,
     /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
     /// build refuses it, and so does a server that also has an API key.
     pub scripted: Option<ScriptedState>,
     /// How long Tune stays down after the AI provider refuses a call for the account's credit,
-    /// billing, key or permissions (`TUNE_DOWN_SECONDS`, default 300). Each further refusal
+    /// billing, key or permissions (`WORKSHOP_DOWN_SECONDS`, default 300). Each further refusal
     /// starts it again.
     pub down_for: std::time::Duration,
-    /// Where the first such refusal of a UTC day is mailed (`TUNE_OPERATOR_EMAIL`). `None` when
-    /// unset or blank: nothing is mailed.
+    /// Where the first such refusal of a UTC day is mailed, and that spending ran ahead and the
+    /// free daily runs fell (`WORKSHOP_OPERATOR_EMAIL`). `None` when unset or blank: nothing is
+    /// mailed and both are only logged.
     pub operator_email: Option<String>,
-    /// Where it is mailed that spending ran ahead and the free daily runs fell
-    /// (`TUNE_ALERT_EMAIL`). `None` when unset or blank: the fall is only logged.
-    pub alert_email: Option<String>,
 }
 
 /// Redacted: the API key is a secret.
@@ -254,7 +250,6 @@ impl std::fmt::Debug for TuneConfig {
             .field("scripted", &self.scripted)
             .field("down_for", &self.down_for)
             .field("operator_email", &self.operator_email)
-            .field("alert_email", &self.alert_email)
             .finish()
     }
 }
@@ -264,10 +259,10 @@ impl TuneConfig {
     ///
     /// # Errors
     ///
-    /// Returns an error if `TUNE_DAILY_RUNS`, `TUNE_MONTHLY_USD` or `TUNE_DOWN_SECONDS` is set to anything but a
-    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_VERIFY`, `TUNE_ACCESS`,
-    /// `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
-    /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
+    /// Returns an error if `WORKSHOP_DAILY_RUNS`, `WORKSHOP_MONTHLY_USD` or `WORKSHOP_DOWN_SECONDS` is set to anything but a
+    /// whole number, if `WORKSHOP_PROPOSE_EFFORT`, `WORKSHOP_VERIFY_EFFORT`, `WORKSHOP_VERIFY`, `WORKSHOP_ACCESS`,
+    /// `WORKSHOP_ADVISOR` or `WORKSHOP_SCRIPTED_STATE` holds a value it doesn't take,
+    /// or if `WORKSHOP_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
     pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
         Self::from_vars_in(var, cfg!(debug_assertions))
     }
@@ -289,18 +284,18 @@ impl TuneConfig {
             None => Ok(default),
         };
         let anthropic_api_key = set(ANTHROPIC_API_KEY_KEY);
-        let scripted = match set(TUNE_ADVISOR_KEY) {
+        let scripted = match set(WORKSHOP_ADVISOR_KEY) {
             None => None,
-            Some(advisor) if advisor == TUNE_ADVISOR_SCRIPTED => {
+            Some(advisor) if advisor == WORKSHOP_ADVISOR_SCRIPTED => {
                 anyhow::ensure!(
                     debug_build,
-                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} is for local work: a release build refuses it"
+                    "{WORKSHOP_ADVISOR_KEY}={WORKSHOP_ADVISOR_SCRIPTED} is for local work: a release build refuses it"
                 );
                 anyhow::ensure!(
                     anthropic_api_key.is_none(),
-                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} and {ANTHROPIC_API_KEY_KEY} are both set: unset one"
+                    "{WORKSHOP_ADVISOR_KEY}={WORKSHOP_ADVISOR_SCRIPTED} and {ANTHROPIC_API_KEY_KEY} are both set: unset one"
                 );
-                let state = match set(TUNE_SCRIPTED_STATE_KEY) {
+                let state = match set(WORKSHOP_SCRIPTED_STATE_KEY) {
                     None => ScriptedState::default(),
                     Some(name) => ScriptedState::NAMES
                         .into_iter()
@@ -308,14 +303,14 @@ impl TuneConfig {
                         .map(|(_, state)| state)
                         .with_context(|| {
                             format!(
-                                "invalid {TUNE_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left, paused or down)"
+                                "invalid {WORKSHOP_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left, paused or down)"
                             )
                         })?,
                 };
                 Some(state)
             }
             Some(other) => anyhow::bail!(
-                "invalid {TUNE_ADVISOR_KEY}: {other:?} (expected {TUNE_ADVISOR_SCRIPTED}, or unset for the real model)"
+                "invalid {WORKSHOP_ADVISOR_KEY}: {other:?} (expected {WORKSHOP_ADVISOR_SCRIPTED}, or unset for the real model)"
             ),
         };
         let effort = |key: &str, default: Effort| match set(key) {
@@ -327,28 +322,30 @@ impl TuneConfig {
         };
         let defaults = Efforts::default();
         let efforts = Efforts {
-            propose: effort(TUNE_PROPOSE_EFFORT_KEY, defaults.propose)?,
-            verify: effort(TUNE_VERIFY_EFFORT_KEY, defaults.verify)?,
+            propose: effort(WORKSHOP_PROPOSE_EFFORT_KEY, defaults.propose)?,
+            verify: effort(WORKSHOP_VERIFY_EFFORT_KEY, defaults.verify)?,
         };
-        let each_cut = match set(TUNE_VERIFY_KEY) {
+        let each_cut = match set(WORKSHOP_VERIFY_KEY) {
             None => false,
-            Some(value) if value == TUNE_VERIFY_OFF => false,
-            Some(value) if value == TUNE_VERIFY_ON => true,
+            Some(value) if value == WORKSHOP_VERIFY_OFF => false,
+            Some(value) if value == WORKSHOP_VERIFY_ON => true,
             Some(other) => anyhow::bail!(
-                "invalid {TUNE_VERIFY_KEY}: {other:?} (expected {TUNE_VERIFY_ON} or {TUNE_VERIFY_OFF})"
+                "invalid {WORKSHOP_VERIFY_KEY}: {other:?} (expected {WORKSHOP_VERIFY_ON} or {WORKSHOP_VERIFY_OFF})"
             ),
         };
         let checking = Checking {
             each_cut,
-            model: set(TUNE_VERIFY_MODEL_KEY)
-                .unwrap_or_else(|| TUNE_VERIFY_MODEL_DEFAULT.to_owned()),
+            model: set(WORKSHOP_VERIFY_MODEL_KEY)
+                .unwrap_or_else(|| WORKSHOP_VERIFY_MODEL_DEFAULT.to_owned()),
         };
-        let audience = match set(TUNE_ACCESS_KEY) {
+        let audience = match set(WORKSHOP_ACCESS_KEY) {
             Some(name) => Audience::ALL
                 .into_iter()
                 .find(|audience| audience.as_str() == name)
                 .with_context(|| {
-                    format!("invalid {TUNE_ACCESS_KEY}: {name:?} (expected granted or everyone)")
+                    format!(
+                        "invalid {WORKSHOP_ACCESS_KEY}: {name:?} (expected granted or everyone)"
+                    )
                 })?,
             None => Audience::default(),
         };
@@ -357,16 +354,15 @@ impl TuneConfig {
             efforts,
             checking,
             audience,
-            model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
-            daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
-            monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
+            model: set(WORKSHOP_MODEL_KEY).unwrap_or_else(|| WORKSHOP_MODEL_DEFAULT.to_owned()),
+            daily_runs: whole(WORKSHOP_DAILY_RUNS_KEY, WORKSHOP_DAILY_RUNS_DEFAULT)?,
+            monthly_usd: whole(WORKSHOP_MONTHLY_USD_KEY, WORKSHOP_MONTHLY_USD_DEFAULT)?,
             scripted,
             down_for: std::time::Duration::from_secs(u64::from(whole(
-                TUNE_DOWN_SECONDS_KEY,
-                TUNE_DOWN_SECONDS_DEFAULT,
+                WORKSHOP_DOWN_SECONDS_KEY,
+                WORKSHOP_DOWN_SECONDS_DEFAULT,
             )?)),
-            operator_email: set(TUNE_OPERATOR_EMAIL_KEY),
-            alert_email: set(TUNE_ALERT_EMAIL_KEY),
+            operator_email: set(WORKSHOP_OPERATOR_EMAIL_KEY),
         })
     }
 }
@@ -907,7 +903,7 @@ mod tests {
                 }
             );
             assert_eq!(tune.daily_runs, 3);
-            assert_eq!(tune.monthly_usd, 50);
+            assert_eq!(tune.monthly_usd, 100);
             assert_eq!(
                 (tune.efforts.propose, tune.efforts.verify),
                 (Effort::Low, Effort::Medium)
@@ -919,7 +915,10 @@ mod tests {
     fn the_check_of_each_cut_and_its_model_are_settings() {
         let checking =
             |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.checking);
-        let haiku_arm = checking(&[("TUNE_MODEL", "claude-haiku-5-5"), ("TUNE_VERIFY", "on")]);
+        let haiku_arm = checking(&[
+            ("WORKSHOP_MODEL", "claude-haiku-5-5"),
+            ("WORKSHOP_VERIFY", "on"),
+        ]);
         assert_eq!(
             haiku_arm.unwrap(),
             Checking {
@@ -928,8 +927,8 @@ mod tests {
             }
         );
         let other = checking(&[
-            ("TUNE_VERIFY", " off "),
-            ("TUNE_VERIFY_MODEL", "some-model"),
+            ("WORKSHOP_VERIFY", " off "),
+            ("WORKSHOP_VERIFY_MODEL", "some-model"),
         ]);
         assert_eq!(
             other.unwrap(),
@@ -938,17 +937,17 @@ mod tests {
                 model: "some-model".to_owned()
             }
         );
-        let err = checking(&[("TUNE_VERIFY", "yes")]).unwrap_err();
-        assert!(err.to_string().contains("TUNE_VERIFY"), "{err}");
+        let err = checking(&[("WORKSHOP_VERIFY", "yes")]).unwrap_err();
+        assert!(err.to_string().contains("WORKSHOP_VERIFY"), "{err}");
     }
 
     #[test]
     fn tune_reads_its_settings_and_hides_its_key() {
         let tune = TuneConfig::from_vars(vars(&[
             ("ANTHROPIC_API_KEY", " not-a-real-key "),
-            ("TUNE_MODEL", "claude-sonnet-5-6"),
-            ("TUNE_DAILY_RUNS", "5"),
-            ("TUNE_MONTHLY_USD", "20"),
+            ("WORKSHOP_MODEL", "claude-sonnet-5-6"),
+            ("WORKSHOP_DAILY_RUNS", "5"),
+            ("WORKSHOP_MONTHLY_USD", "20"),
         ]))
         .unwrap();
         assert_eq!(tune.anthropic_api_key.as_deref(), Some("not-a-real-key"));
@@ -956,8 +955,8 @@ mod tests {
         assert_eq!((tune.daily_runs, tune.monthly_usd), (5, 20));
         assert!(!format!("{tune:?}").contains("not-a-real-key"));
 
-        let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
-        assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
+        let err = TuneConfig::from_vars(vars(&[("WORKSHOP_DAILY_RUNS", "three")])).unwrap_err();
+        assert!(err.to_string().contains("WORKSHOP_DAILY_RUNS"), "{err}");
     }
 
     #[test]
@@ -966,20 +965,22 @@ mod tests {
             |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.audience);
         assert_eq!(audience(&[]).unwrap(), Audience::Granted);
         assert_eq!(
-            audience(&[("TUNE_ACCESS", " ")]).unwrap(),
+            audience(&[("WORKSHOP_ACCESS", " ")]).unwrap(),
             Audience::Granted
         );
         assert_eq!(
-            audience(&[("TUNE_ACCESS", "granted")]).unwrap(),
+            audience(&[("WORKSHOP_ACCESS", "granted")]).unwrap(),
             Audience::Granted
         );
         assert_eq!(
-            audience(&[("TUNE_ACCESS", " everyone ")]).unwrap(),
+            audience(&[("WORKSHOP_ACCESS", " everyone ")]).unwrap(),
             Audience::Everyone
         );
         for bad in ["all", "Everyone", "true"] {
-            let err = audience(&[("TUNE_ACCESS", bad)]).unwrap_err().to_string();
-            assert!(err.contains("TUNE_ACCESS"), "{err}");
+            let err = audience(&[("WORKSHOP_ACCESS", bad)])
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("WORKSHOP_ACCESS"), "{err}");
             assert!(err.contains("granted or everyone"), "{err}");
         }
     }
@@ -987,15 +988,15 @@ mod tests {
     #[test]
     fn tune_reads_how_hard_each_kind_of_call_works() {
         let tune = TuneConfig::from_vars(vars(&[
-            ("TUNE_PROPOSE_EFFORT", "medium"),
-            ("TUNE_VERIFY_EFFORT", " high "),
+            ("WORKSHOP_PROPOSE_EFFORT", "medium"),
+            ("WORKSHOP_VERIFY_EFFORT", " high "),
         ]))
         .unwrap();
         assert_eq!(
             (tune.efforts.propose, tune.efforts.verify),
             (Effort::Medium, Effort::High)
         );
-        for key in ["TUNE_PROPOSE_EFFORT", "TUNE_VERIFY_EFFORT"] {
+        for key in ["WORKSHOP_PROPOSE_EFFORT", "WORKSHOP_VERIFY_EFFORT"] {
             let err = TuneConfig::from_vars(vars(&[(key, "max")])).unwrap_err();
             assert!(err.to_string().contains(key), "{err}");
             assert!(err.to_string().contains("low, medium or high"), "{err}");
@@ -1009,37 +1010,48 @@ mod tests {
         };
         assert_eq!(scripted(&[], true).unwrap(), None);
         assert_eq!(
-            scripted(&[("TUNE_ADVISOR", "scripted")], true).unwrap(),
+            scripted(&[("WORKSHOP_ADVISOR", "scripted")], true).unwrap(),
             Some(ScriptedState::Cuts)
         );
         for (name, state) in ScriptedState::NAMES {
-            let pairs = [("TUNE_ADVISOR", "scripted"), ("TUNE_SCRIPTED_STATE", name)];
+            let pairs = [
+                ("WORKSHOP_ADVISOR", "scripted"),
+                ("WORKSHOP_SCRIPTED_STATE", name),
+            ];
             assert_eq!(scripted(&pairs, true).unwrap(), Some(state), "{name}");
         }
         assert_eq!(
-            scripted(&[("TUNE_SCRIPTED_STATE", "paused")], true).unwrap(),
+            scripted(&[("WORKSHOP_SCRIPTED_STATE", "paused")], true).unwrap(),
             None,
             "a state alone turns nothing on"
         );
 
         let refused = [
-            (vec![("TUNE_ADVISOR", "scripted")], false, "release build"),
+            (
+                vec![("WORKSHOP_ADVISOR", "scripted")],
+                false,
+                "release build",
+            ),
             (
                 vec![
-                    ("TUNE_ADVISOR", "scripted"),
+                    ("WORKSHOP_ADVISOR", "scripted"),
                     ("ANTHROPIC_API_KEY", "not-a-real-key"),
                 ],
                 true,
                 "both set",
             ),
-            (vec![("TUNE_ADVISOR", "fake")], true, "invalid TUNE_ADVISOR"),
+            (
+                vec![("WORKSHOP_ADVISOR", "fake")],
+                true,
+                "invalid WORKSHOP_ADVISOR",
+            ),
             (
                 vec![
-                    ("TUNE_ADVISOR", "scripted"),
-                    ("TUNE_SCRIPTED_STATE", "broken"),
+                    ("WORKSHOP_ADVISOR", "scripted"),
+                    ("WORKSHOP_SCRIPTED_STATE", "broken"),
                 ],
                 true,
-                "invalid TUNE_SCRIPTED_STATE",
+                "invalid WORKSHOP_SCRIPTED_STATE",
             ),
         ];
         for (pairs, debug_build, expected) in refused {
@@ -1056,36 +1068,31 @@ mod tests {
         assert_eq!(tune.operator_email, None);
 
         let pairs = [
-            ("TUNE_DOWN_SECONDS", "45"),
-            ("TUNE_OPERATOR_EMAIL", "ops@example.com"),
+            ("WORKSHOP_DOWN_SECONDS", "45"),
+            ("WORKSHOP_OPERATOR_EMAIL", "ops@example.com"),
         ];
         let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
         assert_eq!(tune.down_for, std::time::Duration::from_secs(45));
         assert_eq!(tune.operator_email.as_deref(), Some("ops@example.com"));
 
-        let err = TuneConfig::from_vars_in(vars(&[("TUNE_DOWN_SECONDS", "soon")]), true)
+        let err = TuneConfig::from_vars_in(vars(&[("WORKSHOP_DOWN_SECONDS", "soon")]), true)
             .unwrap_err()
             .to_string();
-        assert!(err.contains("TUNE_DOWN_SECONDS"), "{err}");
+        assert!(err.contains("WORKSHOP_DOWN_SECONDS"), "{err}");
     }
 
     #[test]
-    fn the_pace_alert_goes_to_nobody_unless_it_is_set() {
-        let tune = TuneConfig::from_vars_in(vars(&[]), true).unwrap();
-        assert_eq!(tune.alert_email, None);
-        let tune = TuneConfig::from_vars_in(vars(&[("TUNE_ALERT_EMAIL", " ")]), true).unwrap();
-        assert_eq!(tune.alert_email, None, "blank is unset");
-        let pairs = [("TUNE_ALERT_EMAIL", "owner@example.com")];
+    fn a_blank_operator_address_is_nobody() {
+        let pairs = [("WORKSHOP_OPERATOR_EMAIL", " ")];
         let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
-        assert_eq!(tune.alert_email.as_deref(), Some("owner@example.com"));
-        assert_eq!(tune.operator_email, None, "the two are set apart");
+        assert_eq!(tune.operator_email, None, "blank is unset");
     }
 
     #[test]
     fn the_scripted_advisor_can_play_a_provider_that_is_down() {
         let pairs = [
-            ("TUNE_ADVISOR", "scripted"),
-            ("TUNE_SCRIPTED_STATE", "down"),
+            ("WORKSHOP_ADVISOR", "scripted"),
+            ("WORKSHOP_SCRIPTED_STATE", "down"),
         ];
         let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
         assert_eq!(tune.scripted, Some(ScriptedState::Down));

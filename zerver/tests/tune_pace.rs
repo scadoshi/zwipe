@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeZone, Utc};
-use common::{CardFixture, TUNE_TEST_DOWN_FOR, TUNE_TEST_MODEL, TestApp, card, seed_cards};
+use common::{CardFixture, TestApp, WORKSHOP_TEST_DOWN_FOR, WORKSHOP_TEST_MODEL, card, seed_cards};
 use serde_json::json;
 use sqlx::PgPool;
 use tokio::task::JoinSet;
@@ -89,15 +89,15 @@ impl Outbox {
 fn service(pool: &PgPool, advisor: &ScriptedAdvisor, outbox: &Outbox) -> Tune {
     let db = Postgres::from_pool(pool.clone());
     let settings = Settings {
-        model: TUNE_TEST_MODEL.to_owned(),
+        model: WORKSHOP_TEST_MODEL.to_owned(),
         checking: Checking {
             each_cut: false,
-            model: TUNE_TEST_MODEL.to_owned(),
+            model: WORKSHOP_TEST_MODEL.to_owned(),
         },
         limits: limits(),
         efforts: Efforts::default(),
         audience: Audience::Everyone,
-        down_for: TUNE_TEST_DOWN_FOR,
+        down_for: WORKSHOP_TEST_DOWN_FOR,
     };
     Tune::new(
         db.clone(),

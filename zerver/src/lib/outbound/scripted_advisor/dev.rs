@@ -111,7 +111,7 @@ impl DevAdvisor {
             usage: ScriptedAdvisor::USAGE,
         };
         let broke = || AdvisorError::NoAnswer {
-            reason: NoAnswer::StreamBroke("TUNE_SCRIPTED_STATE=failed".to_owned()),
+            reason: NoAnswer::StreamBroke("WORKSHOP_SCRIPTED_STATE=failed".to_owned()),
             usage: ScriptedAdvisor::USAGE,
         };
         let call = match scripted_advisor::checked_card(&request.user) {
