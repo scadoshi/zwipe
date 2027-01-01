@@ -24,8 +24,8 @@ use components::swipe_stack::{
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow, Mounted,
     PileEnd, PrintingsFace, RootModel, ScreenLoadFailed, TOAST_NORMAL, next_card_face,
-    open_on_shown_face, reset_image_ease, spawn_deck_write, spawn_write_in_order, use_back_online,
-    use_details_eye, use_mounted,
+    open_on_shown_face, reset_image_ease, spawn_write_in_order, use_back_online, use_details_eye,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -41,7 +41,7 @@ use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{
-    self, Action, DeckFailure, Destination, Effect, Pile, Source, State,
+    self, Action, DeckFailure, Destination, Effect, Pile, Reversal, Source, State,
 };
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
@@ -422,13 +422,21 @@ impl Driver {
     fn unskip_card(self, deck_id: Uuid, oracle_id: Uuid) {
         let authed = self.authed;
         spawn_write_in_order(oracle_id, async move {
-            let _unskipped = authed
+            let unskipped = authed
                 .try_run_saying(
                     "undo_skip",
                     |e| e.user_message_or(undo::UNDO_FAILED),
                     |c, s| async move { c.unskip_deck_card(deck_id, oracle_id, &s).await },
                 )
                 .await;
+            // The root model doesn't count it out, so it may have gone with the screen.
+            if self.mounted.get() {
+                let skip = Reversal::Skip(oracle_id);
+                self.dispatch(match unskipped {
+                    Ok(()) => Action::Reversed(skip),
+                    Err(_) => Action::ReversalRefused(skip),
+                });
+            }
         });
     }
 
@@ -439,8 +447,8 @@ impl Driver {
         if let Ok(mut out) = undone_out.try_write() {
             out.insert(card_id);
         }
-        spawn_deck_write(deck_id, card_id, async move {
-            let _deleted = authed
+        self.write(Some((deck_id, card_id)), async move {
+            let deleted = authed
                 .try_run_saying(
                     "undo_add",
                     |e| e.user_message_or(undo::UNDO_FAILED),
@@ -449,6 +457,11 @@ impl Driver {
                 .await;
             if let Ok(mut out) = undone_out.try_write() {
                 out.remove(&card_id);
+            }
+            let add = Reversal::Add(card_id);
+            match deleted {
+                Ok(()) => Action::Reversed(add),
+                Err(_) => Action::ReversalRefused(add),
             }
         });
     }

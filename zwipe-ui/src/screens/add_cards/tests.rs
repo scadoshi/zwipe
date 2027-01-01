@@ -1061,9 +1061,9 @@ fn a_failed_undo_leaves_the_add_and_its_entry() {
     });
     assert!(matches!(
         effects.as_slice(),
-        [Effect::RecordUndo { action, .. }] if *action == entry
+        [Effect::StopEnter(Source::Search), Effect::RecordUndo { action, .. }] if *action == entry
     ));
-    assert_eq!(top(&state).as_deref(), Some("A"), "the cursor stays");
+    assert_eq!(top(&state).as_deref(), Some("B"), "the swipe is back");
 }
 
 #[test]
@@ -3323,4 +3323,251 @@ fn a_load_after_a_deal_searches_again() {
         "{effects:?}"
     );
     assert!(state.takes_up());
+}
+
+/// How many cards the deck counts.
+fn counted(state: &State) -> i64 {
+    state.fill().expect("the deck's format has a size").count
+}
+
+/// The add of `First`, landed, with its deck row.
+fn landed_first(state: &mut State) -> UndoAction {
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let landed = land_add(state, ticket);
+    let [Effect::RecordUndo { action, .. }] = landed.as_slice() else {
+        panic!("an add that lands is logged: {landed:?}");
+    };
+    action.clone()
+}
+
+/// Answers the add holding `ticket` with the row it made.
+fn land_add(state: &mut State, ticket: Ticket) -> Vec<Effect> {
+    let card = state.card_out(ticket).unwrap().clone();
+    let row =
+        write_repeat::landed_deck_card(state.deck_id().unwrap(), &add_request(&card, Board::Deck))
+            .unwrap();
+    state.update(Action::Added {
+        ticket,
+        deck_card: Box::new(row),
+    })
+}
+
+/// Presses Undo on a landed add and sends its delete; the delete's ticket.
+fn send_undo(state: &mut State, entry: &UndoAction) -> Ticket {
+    let taking = state.update(Action::Undo);
+    let claim = taking.iter().find_map(|e| {
+        if let Effect::TakeUndo { ticket, .. } = e {
+            Some(*ticket)
+        } else {
+            None
+        }
+    });
+    write_of(&state.update(Action::Taken {
+        ticket: claim.expect("a landed add's undo asks for its entry"),
+        taken: Some(entry.clone()),
+    }))
+}
+
+#[test]
+fn a_refused_undo_of_an_add_puts_the_swipe_back_and_can_be_tried_again() {
+    let mut state = two_dealt();
+    let entry = landed_first(&mut state);
+    let before = counted(&state);
+    let ticket = send_undo(&mut state, &entry);
+    let refused = state.update(Action::Failed { ticket });
+    assert!(
+        refused
+            .iter()
+            .any(|e| matches!(e, Effect::RecordUndo { action, .. } if *action == entry))
+    );
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert_eq!(counted(&state), before, "the deck still holds it");
+    let ticket = send_undo(&mut state, &entry);
+    let _effects = state.update(Action::Landed { ticket });
+    assert_eq!(top(&state).as_deref(), Some("First"));
+}
+
+#[test]
+fn a_refused_undo_of_a_skip_puts_the_swipe_back_and_can_be_tried_again() {
+    let mut state = two_dealt();
+    let skipping = state.update(Action::Swipe(Direction::Left));
+    let _effects = state.update(Action::Landed {
+        ticket: write_of(&skipping),
+    });
+    for _ in 0..2 {
+        let undone = state.update(Action::Undo);
+        let oracle_id = undone.iter().find_map(|e| {
+            if let Effect::UnskipCard { oracle_id, .. } = e {
+                Some(*oracle_id)
+            } else {
+                None
+            }
+        });
+        assert_eq!(top(&state).as_deref(), Some("First"));
+        let skip = Reversal::Skip(oracle_id.expect("each press sends the delete"));
+        let _effects = state.update(Action::ReversalRefused(skip));
+        assert_eq!(top(&state).as_deref(), Some("Second"));
+        assert!(state.can_undo());
+    }
+}
+
+#[test]
+fn a_refused_delete_of_an_add_undone_while_out_counts_it_back_in() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let added = counted(&state);
+    let card_id = state.card_out(ticket).unwrap().scryfall_data.id;
+    let _effects = state.update(Action::Undo);
+    let _effects = land_add(&mut state, ticket);
+    let refused = state.update(Action::ReversalRefused(Reversal::Add(card_id)));
+    let entry = refused.iter().find_map(|e| {
+        if let Effect::RecordUndo { action, .. } = e {
+            Some(action.clone())
+        } else {
+            None
+        }
+    });
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert_eq!(counted(&state), added);
+    let _sent = send_undo(&mut state, &entry.expect("the add is logged"));
+}
+
+#[test]
+fn a_refused_undo_of_a_move_takes_the_card_off_maybe_again() {
+    let mut state = maybeboard_of_one();
+    let promoted = state.update(Action::Swipe(Direction::Right));
+    let _effects = state.update(Action::Undo);
+    let landed = state.update(Action::Landed {
+        ticket: ticket_of(&promoted),
+    });
+    let refused = state.update(Action::Failed {
+        ticket: ticket_of(&landed),
+    });
+    assert!(
+        refused.iter().any(|e| matches!(
+            e,
+            Effect::RecordUndo {
+                action: UndoAction::MovedBoard { .. },
+                ..
+            }
+        )),
+        "{refused:?}"
+    );
+    assert_eq!(top(&state), None, "the card is on the main deck");
+    let again = state.update(Action::Undo);
+    assert!(again.iter().any(|e| matches!(e, Effect::TakeUndo { .. })));
+}
+
+#[test]
+fn two_refused_undos_put_both_swipes_back() {
+    let mut state = two_dealt();
+    let first = landed_first(&mut state);
+    let second = landed_first(&mut state);
+    let undo_second = send_undo(&mut state, &second);
+    let undo_first = send_undo(&mut state, &first);
+    let _effects = state.update(Action::Failed {
+        ticket: undo_second,
+    });
+    assert_eq!(top(&state).as_deref(), Some("First"), "its own undo is out");
+    let _effects = state.update(Action::Failed { ticket: undo_first });
+    assert_eq!(top(&state), None);
+    let _effects = state.update(Action::Undo);
+    let _effects = state.update(Action::Undo);
+    assert!(!state.can_undo(), "both swipes were there to undo");
+}
+
+/// A state whose first add, undone while it was out, has its delete out, and the add of the same
+/// card made again since to `again`. Returns the newer add's ticket and the card's ID.
+fn added_again_behind_the_delete(again: Direction) -> (State, Ticket, Uuid) {
+    let mut state = two_dealt();
+    let first = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let card_id = state.card_out(first).unwrap().scryfall_data.id;
+    let _undone = state.update(Action::Undo);
+    let landed = land_add(&mut state, first);
+    assert!(matches!(
+        landed.as_slice(),
+        [Effect::DeleteUndoneAdd { .. }]
+    ));
+    let again = write_of(&state.update(Action::Swipe(again)));
+    (state, again, card_id)
+}
+
+#[test]
+fn an_add_again_behind_a_refused_delete_counts_once_and_can_be_undone() {
+    let empty = counted(&two_dealt());
+    let (mut state, again, card_id) = added_again_behind_the_delete(Direction::Right);
+    let refused = state.update(Action::ReversalRefused(Reversal::Add(card_id)));
+    let entry = refused.iter().find_map(|e| {
+        if let Effect::RecordUndo { action, .. } = e {
+            Some(action.clone())
+        } else {
+            None
+        }
+    });
+    assert_eq!(counted(&state), empty + 1, "one copy");
+    let settled = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(settled, NOTHING, "the card is where the swipe put it");
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert_eq!(counted(&state), empty + 1);
+    let delete = send_undo(&mut state, &entry.expect("the add is logged"));
+    let _landed = state.update(Action::Landed { ticket: delete });
+    assert_eq!(top(&state).as_deref(), Some("First"));
+    assert_eq!(counted(&state), empty);
+    assert!(!state.can_undo(), "it was one swipe");
+}
+
+#[test]
+fn an_add_again_that_fails_behind_a_refused_delete_leaves_the_first_add() {
+    let empty = counted(&two_dealt());
+    let (mut state, again, card_id) = added_again_behind_the_delete(Direction::Right);
+    let _refused = state.update(Action::ReversalRefused(Reversal::Add(card_id)));
+    let _failed = state.update(Action::Failed { ticket: again });
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert_eq!(counted(&state), empty + 1);
+    assert!(state.can_undo());
+}
+
+#[test]
+fn an_add_again_to_maybe_behind_a_refused_delete_says_it_stayed_on_the_deck() {
+    let empty = counted(&two_dealt());
+    let (mut state, again, card_id) = added_again_behind_the_delete(Direction::Up);
+    let _refused = state.update(Action::ReversalRefused(Reversal::Add(card_id)));
+    let settled = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(
+        settled,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
+    );
+    assert_eq!(counted(&state), empty + 1);
+    let last = state.last_swipe().map(|(_, action)| action);
+    assert_eq!(last, Some(AddAction::Add));
+}
+
+#[test]
+fn an_add_again_ahead_of_a_refused_delete_goes_back_behind_the_pile() {
+    let without = serving(&[card("A"), card("B")]).fill();
+    let (mut state, again) = added_again_before_the_answer();
+    let with_it = state.fill();
+    let _refused = state.update(Action::AlreadyIn { ticket: again });
+    let card_id = state.stack.current().unwrap().scryfall_data.id;
+    assert_eq!(state.fill(), without);
+    let _refused = state.update(Action::ReversalRefused(Reversal::Add(card_id)));
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    assert_eq!(state.fill(), with_it);
+    assert!(state.can_undo());
+}
+
+#[test]
+fn an_add_again_while_a_refused_undo_is_out_counts_the_card_once() {
+    let mut state = two_dealt();
+    let entry = landed_first(&mut state);
+    let with_it = counted(&state);
+    let delete = send_undo(&mut state, &entry);
+    let again = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let _refused = state.update(Action::Failed { ticket: delete });
+    assert_eq!(counted(&state), with_it, "the deck still holds it");
+    let settled = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(settled, NOTHING);
+    assert_eq!(counted(&state), with_it, "one copy, counted once");
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert!(state.can_undo());
 }

@@ -495,6 +495,31 @@ impl<A> CardStack<A> {
         self.entering = None;
     }
 
+    /// Puts a swipe back after its undo was refused, wherever the pile stands since: `card` goes
+    /// just behind the cursor of a linear stack as its newest swipe. A card swiped again since
+    /// stays as it is.
+    pub fn put_back_swipe(&mut self, card: Card, action: A) {
+        let id = card.scryfall_data.id;
+        let first = self.index.saturating_sub(self.history.len());
+        let at = self.cards.iter().position(|c| c.scryfall_data.id == id);
+        if at.is_some_and(|at| (first..self.index).contains(&at)) {
+            return;
+        }
+        if at == Some(self.index) {
+            self.entering = None;
+        }
+        if let Some(at) = at {
+            self.cards.remove(at);
+            if at < self.index {
+                self.index = self.index.saturating_sub(1);
+            }
+        }
+        let behind = self.index.min(self.cards.len());
+        self.cards.insert(behind, card);
+        self.index = behind.saturating_add(1);
+        self.history.push(action);
+    }
+
     /// Marks the next card as entering from `direction`, for the client's motion.
     pub fn prime_entering(&mut self, direction: Direction) {
         self.entering = Some(direction);

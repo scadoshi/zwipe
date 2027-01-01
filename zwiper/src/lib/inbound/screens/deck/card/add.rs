@@ -30,7 +30,7 @@ use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::one_time::{self, DeckLayout};
 use zwipe_ui::screens::add_cards::{
-    self, Action, Destination, Effect, Pile, Source, State, UndoClaim,
+    self, Action, Destination, Effect, Pile, Reversal, Source, State, UndoClaim,
 };
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
@@ -405,13 +405,18 @@ impl Driver {
             .current()
             .map(|card| add_cards::undo_failed(&card.scryfall_data.name));
         root.write(Some((deck_id, oracle_id)), async move {
-            let _ = authed
+            let sent = authed
                 .try_run_saying(
                     "undo_skip",
                     |e| self.failure(failed, || e.user_message_or(undo::UNDO_FAILED)),
                     |c, s| async move { c.unskip_deck_card(deck_id, oracle_id, &s).await },
                 )
                 .await;
+            let reversal = Reversal::Skip(oracle_id);
+            self.dispatch(match sent {
+                Ok(()) => Action::Reversed(reversal),
+                Err(_) => Action::ReversalRefused(reversal),
+            });
         });
     }
 
@@ -424,13 +429,18 @@ impl Driver {
             .card_dealt(card_id)
             .map(|card| add_cards::undo_failed(&card.scryfall_data.name));
         root.write(Some((deck_id, card_id)), async move {
-            let _ = authed
+            let sent = authed
                 .try_run_saying(
                     "undo_add",
                     |e| self.failure(failed, || e.user_message_or(undo::UNDO_FAILED)),
                     |c, s| async move { c.delete_undone_deck_card(deck_id, card_id, &s).await },
                 )
                 .await;
+            let reversal = Reversal::Add(card_id);
+            self.dispatch(match sent {
+                Ok(()) => Action::Reversed(reversal),
+                Err(_) => Action::ReversalRefused(reversal),
+            });
         });
     }
 
@@ -535,7 +545,7 @@ impl Driver {
     }
 
     /// An undo's call: refreshes the session, then runs `call`. A refresh that fails answers
-    /// [`Action::NotSent`], which takes the undo back; a call that fails leaves the swipe standing.
+    /// [`Action::NotSent`], which takes the undo back; a call that fails puts the swipe back.
     /// Either toasts.
     fn undo_write<Fut>(
         self,

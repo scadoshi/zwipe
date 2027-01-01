@@ -315,6 +315,10 @@ pub enum Action {
         /// The ticket from the effect this answers.
         ticket: Ticket,
     },
+    /// The server took back the change an [`Effect::UnskipCard`] or [`Effect::DeleteUndoneAdd`] sent.
+    Reversed(Reversal),
+    /// The server refused it, so the swipe stands.
+    ReversalRefused(Reversal),
     /// The client took the entry an [`Effect::TakeUndo`] asked for, or found none.
     Taken {
         /// The ticket from the [`Effect::TakeUndo`] this answers.
@@ -422,7 +426,7 @@ pub enum Effect {
         /// The skipped card's name, for the toast if the skip fails.
         card_name: String,
     },
-    /// Deletes a skip, with no reply.
+    /// Deletes a skip and answers with [`Action::Reversed`] or [`Action::ReversalRefused`].
     UnskipCard {
         /// The deck.
         deck_id: Uuid,
@@ -440,7 +444,7 @@ pub enum Effect {
         /// The main deck or the maybeboard.
         board: Board,
     },
-    /// Deletes a card whose add the user undid while it was in flight, with no reply.
+    /// Deletes a card whose add the user undid while it was in flight and answers with [`Action::Reversed`] or [`Action::ReversalRefused`].
     DeleteUndoneAdd {
         /// The deck.
         deck_id: Uuid,
@@ -651,6 +655,15 @@ enum HintOffer {
     Offered,
 }
 
+/// An undo sent without a ticket, by the card it is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Reversal {
+    /// The delete of a skip, by the card's oracle ID.
+    Skip(Uuid),
+    /// The delete of an add undone while it was in flight, by the card's printing ID.
+    Add(Uuid),
+}
+
 /// A request out, waiting for its reply.
 #[derive(Debug, Clone, PartialEq)]
 enum Pending {
@@ -667,15 +680,25 @@ enum Pending {
     Page { epoch: Ticket, synergy: bool },
     /// An add to `board`. `held` holds the toasts of an add that fills the deck, raised once it
     /// lands, so a refused add shows only its failure. `ahead_of_delete` marks one that goes out
-    /// before the delete of an earlier add of the card, undone while it was out.
+    /// before the delete of an earlier add of the card, undone while it was out. `standing` is the
+    /// board of an earlier add whose undo was refused while this one was out, so the deck holds it.
     Add {
         card: Box<Card>,
         board: Board,
         held: Vec<Toast>,
         ahead_of_delete: bool,
+        standing: Option<Board>,
     },
     /// A skip of a Search card.
     Skip { card: Box<Card> },
+    /// An undone skip's delete.
+    Unskip { card: Box<Card> },
+    /// The delete of an add undone while it was out. `deck_card` is the row it made.
+    DeleteUndone {
+        card: Box<Card>,
+        board: Board,
+        deck_card: Box<DeckCard>,
+    },
     /// A move from the maybeboard to the deck. `undone` holds the card once its undo was
     /// pressed while the move was out: the move's answer then moves it back, once. `held` holds
     /// the toasts of a move that fills the deck, raised once it lands.
@@ -707,6 +730,8 @@ impl Pending {
         match self {
             Self::Add { .. }
             | Self::Skip { .. }
+            | Self::Unskip { .. }
+            | Self::DeleteUndone { .. }
             | Self::Promote { .. }
             | Self::UndoAdd { .. }
             | Self::UndoPromote { .. } => true,
@@ -847,6 +872,8 @@ impl State {
         match pending {
             Pending::Add { card, .. }
             | Pending::Skip { card }
+            | Pending::Unskip { card }
+            | Pending::DeleteUndone { card, .. }
             | Pending::Promote { card, .. }
             | Pending::ClaimAdd { card, .. }
             | Pending::UndoAdd { card, .. }
@@ -906,6 +933,11 @@ impl State {
             Action::NotSent { ticket } => self.not_sent(ticket),
             Action::Failed { ticket } => self.failed(ticket),
             Action::AlreadyIn { ticket } => self.already_in(ticket),
+            Action::Reversed(reversal) => {
+                let _settled = self.take_reversal(reversal);
+                Vec::new()
+            }
+            Action::ReversalRefused(reversal) => self.reversal_refused(reversal),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
                 let prev = mem::replace(&mut self.filter, filter);
@@ -1327,6 +1359,12 @@ impl State {
                     *ahead_of_delete = true;
                 }
             }
+            // Only its answer is waited on, and that finds it by card.
+            let _ticket = self.wait(Pending::DeleteUndone {
+                card,
+                board,
+                deck_card: Box::new(deck_card),
+            });
             return vec![Effect::DeleteUndoneAdd { deck_id, card_id }];
         }
         let card_name = card.scryfall_data.name.clone();
@@ -1386,7 +1424,13 @@ impl State {
                 undone: Some(card), ..
             }) => {
                 let card_id = card.scryfall_data.id;
-                let ticket = self.wait(Pending::UndoPromote { card, taken: None });
+                let taken = Some(UndoAction::MovedBoard {
+                    card_id,
+                    card_name: card.scryfall_data.name.clone(),
+                    from: Board::Maybeboard,
+                    starred: None,
+                });
+                let ticket = self.wait(Pending::UndoPromote { card, taken });
                 vec![Effect::UndoPromote {
                     ticket,
                     deck_id,
@@ -1476,35 +1520,19 @@ impl State {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
-        let (pile, taken) = match self.take(ticket) {
-            // A pile dealt since has another card on top, with nothing to step past.
-            Some(Pending::UndoAdd { card, taken, .. })
-                if self
-                    .stack
-                    .current()
-                    .is_none_or(|top| top.scryfall_data.id != card.scryfall_data.id) =>
-            {
-                (Source::Search, taken)
+        match self.take(ticket) {
+            Some(Pending::UndoAdd { card, board, taken }) => {
+                self.undo_refused(deck_id, *card, swiped_to(board), taken)
             }
-            Some(Pending::UndoAdd { board, taken, .. }) => {
-                let action = if board.is_maybeboard() {
-                    AddAction::Maybe
-                } else {
-                    AddAction::Add
-                };
-                self.stack.unwind_undo(action);
-                (Source::Search, taken)
+            Some(Pending::UndoPromote { card, taken }) => {
+                self.undo_promote_refused(deck_id, card, taken)
             }
-            Some(Pending::UndoPromote { taken, .. }) => (Source::Maybeboard, taken),
             Some(other) => {
                 self.waiting.push((ticket, other));
-                return self.failed(ticket);
+                self.failed(ticket)
             }
-            None => return Vec::new(),
-        };
-        let mut effects = vec![Effect::StopEnter(pile)];
-        effects.extend(taken.map(|action| Effect::RecordUndo { deck_id, action }));
-        effects
+            None => Vec::new(),
+        }
     }
 
     /// Settles a failed request.
@@ -1544,9 +1572,18 @@ impl State {
         if leaving {
             return self.failed(ticket);
         }
-        let Some(Pending::Add { card, board, .. }) = self.take(ticket) else {
+        let Some(Pending::Add {
+            card,
+            board,
+            standing,
+            ..
+        }) = self.take(ticket)
+        else {
             return Vec::new();
         };
+        if let Some(standing) = standing {
+            return self.stands(*card, board, standing);
+        }
         let card_id = card.scryfall_data.id;
         let undone = self.in_flight.finish(card_id) == AddOutcome::Undo;
         if let (Some(deck), Some(oracle_id)) = (&mut self.deck, card.scryfall_data.oracle_id) {
@@ -1572,6 +1609,26 @@ impl State {
         effects
     }
 
+    /// Settles an add of `card` to `board` that made nothing, when an earlier add of it is still on
+    /// `standing`: one copy counts, and its swipe is there to undo.
+    fn stands(&mut self, card: Card, board: Board, standing: Board) -> Vec<Effect> {
+        let card_id = card.scryfall_data.id;
+        let undone = self.in_flight.finish(card_id) == AddOutcome::Undo;
+        if let Some(deck) = &mut self.deck {
+            deck.count_held(card.clone());
+        }
+        let moved = board != standing;
+        if moved {
+            self.drop_add(card_id);
+        }
+        self.stack.put_back_swipe(card, swiped_to(standing));
+        if moved && !undone {
+            vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
+        } else {
+            Vec::new()
+        }
+    }
+
     fn failed(&mut self, ticket: Ticket) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -1595,6 +1652,12 @@ impl State {
                 }
                 Vec::new()
             }
+            Some(Pending::Add {
+                card,
+                board,
+                standing: Some(standing),
+                ..
+            }) => self.stands(*card, board, standing),
             Some(Pending::Add { card, board, .. }) => {
                 let card_id = card.scryfall_data.id;
                 // Undone while it was out: the undo already took the swipe and its counts back.
@@ -1623,6 +1686,10 @@ impl State {
                 // The card comes back on top, as a failed add's does. Undone while it was out, it
                 // is back already and nothing is said.
                 if !dropped {
+                    // No skip was made, so a refused delete of it puts none back.
+                    if let Some(oracle_id) = card.scryfall_data.oracle_id {
+                        let _moot = self.take_reversal(Reversal::Skip(oracle_id));
+                    }
                     return Vec::new();
                 }
                 self.stack.insert_current(*card);
@@ -1649,16 +1716,132 @@ impl State {
                 self.back_on_maybeboard(*card);
                 vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
             }
-            Some(
-                Pending::UndoAdd {
-                    taken: Some(action),
+            Some(Pending::UndoAdd { card, board, taken }) => {
+                self.undo_refused(deck_id, *card, swiped_to(board), taken)
+            }
+            Some(Pending::UndoPromote { card, taken }) => {
+                self.undo_promote_refused(deck_id, card, taken)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Settles a refused undo of a Search swipe: the change stands, so the swipe goes back behind
+    /// the pile, for another Undo, and its entry back on the log. A card swiped again since keeps
+    /// its newer swipe, and the add that made it learns the deck holds the card.
+    fn undo_refused(
+        &mut self,
+        deck_id: Uuid,
+        card: Card,
+        action: AddAction,
+        taken: Option<UndoAction>,
+    ) -> Vec<Effect> {
+        let on = match action {
+            AddAction::Add => Some(Board::Deck),
+            AddAction::Maybe => Some(Board::Maybeboard),
+            AddAction::Skip => None,
+        };
+        if on.is_some() {
+            for (_, pending) in &mut self.waiting {
+                if let Pending::Add {
+                    card: out,
+                    ahead_of_delete,
+                    standing,
                     ..
+                } = pending
+                    && out.scryfall_data.id == card.scryfall_data.id
+                {
+                    *ahead_of_delete = false;
+                    *standing = on;
                 }
-                | Pending::UndoPromote {
-                    taken: Some(action),
-                    ..
-                },
-            ) => vec![Effect::RecordUndo { deck_id, action }],
+            }
+        }
+        // An add made again since counted a second copy.
+        if on == Some(Board::Deck)
+            && let Some(deck) = &mut self.deck
+        {
+            deck.count_held(card.clone());
+        }
+        self.stack.put_back_swipe(card, action);
+        let mut effects = vec![Effect::StopEnter(Source::Search)];
+        effects.extend(taken.map(|action| Effect::RecordUndo { deck_id, action }));
+        effects
+    }
+
+    /// Settles a refused undo of a move to the deck, as [`undo_refused`](Self::undo_refused) does
+    /// for Search: the card leaves the maybeboard pile again.
+    fn undo_promote_refused(
+        &mut self,
+        deck_id: Uuid,
+        card: Box<Card>,
+        taken: Option<UndoAction>,
+    ) -> Vec<Effect> {
+        self.maybeboard.drop_card(card.scryfall_data.id);
+        // Moved again since, it still has the one swipe.
+        self.drop_promote(card.scryfall_data.id);
+        self.maybeboard.record(MaybeboardAction::Promote { card });
+        let mut effects = vec![Effect::StopEnter(Source::Maybeboard)];
+        effects.extend(taken.map(|action| Effect::RecordUndo { deck_id, action }));
+        effects
+    }
+
+    /// Takes the oldest request `reversal` answers off the waiting list; a card's writes answer in
+    /// the order they were made.
+    fn take_reversal(&mut self, reversal: Reversal) -> Option<Pending> {
+        let at = self
+            .waiting
+            .iter()
+            .position(|(_, pending)| match (pending, reversal) {
+                (Pending::Unskip { card }, Reversal::Skip(oracle_id)) => {
+                    card.scryfall_data.oracle_id == Some(oracle_id)
+                }
+                (Pending::DeleteUndone { card, .. }, Reversal::Add(card_id)) => {
+                    card.scryfall_data.id == card_id
+                }
+                _ => false,
+            })?;
+        Some(self.waiting.remove(at).1)
+    }
+
+    /// Settles a refused delete of a skip, or of an add undone while it was out: the server still
+    /// has the change, so the swipe, the counts and the log do too.
+    fn reversal_refused(&mut self, reversal: Reversal) -> Vec<Effect> {
+        let Some(deck_id) = self.deck_id else {
+            return Vec::new();
+        };
+        match self.take_reversal(reversal) {
+            Some(Pending::Unskip { card }) => {
+                self.undo_refused(deck_id, *card, AddAction::Skip, None)
+            }
+            Some(Pending::DeleteUndone {
+                card,
+                board,
+                deck_card,
+            }) => {
+                if let Some(add_deck) = &mut self.deck {
+                    if let Some(oracle_id) = card.scryfall_data.oracle_id {
+                        add_deck.in_deck.insert(oracle_id);
+                    }
+                    let card_id = card.scryfall_data.id;
+                    let pile = if board.is_maybeboard() {
+                        &mut add_deck.maybeboard
+                    } else {
+                        &mut add_deck.main
+                    };
+                    // An add made again since, or a fresh deck, has counted it already.
+                    if pile.iter().all(|e| e.card.scryfall_data.id != card_id) {
+                        pile.push(DeckEntry {
+                            card: (*card).clone(),
+                            deck_card: *deck_card,
+                        });
+                    }
+                }
+                let taken = Some(UndoAction::Added {
+                    card_id: card.scryfall_data.id,
+                    card_name: card.scryfall_data.name.clone(),
+                });
+                self.undo_refused(deck_id, *card, swiped_to(board), taken)
+            }
             _ => Vec::new(),
         }
     }
@@ -1835,6 +2018,7 @@ impl State {
             board,
             held,
             ahead_of_delete: false,
+            standing: None,
         });
         let mut effects = vec![Effect::AddCard {
             ticket,
@@ -2030,6 +2214,10 @@ impl State {
                 if self.feed != Feed::Dealt
                     && let Some(oracle_id) = card.scryfall_data.oracle_id
                 {
+                    // Only its answer is waited on, and that finds it by card.
+                    let _ticket = self.wait(Pending::Unskip {
+                        card: Box::new(card),
+                    });
                     effects.push(Effect::UnskipCard { deck_id, oracle_id });
                 }
                 effects.push(confirm(ToastKind::Info, UNDID_SKIP));
@@ -2584,6 +2772,15 @@ impl State {
             filter,
             exhausted: self.run.exhausted,
         })
+    }
+}
+
+/// The Search swipe that adds to `board`.
+fn swiped_to(board: Board) -> AddAction {
+    if board.is_maybeboard() {
+        AddAction::Maybe
+    } else {
+        AddAction::Add
     }
 }
 
