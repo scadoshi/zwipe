@@ -37,7 +37,7 @@ impl From<GrantRow> for Grant {
         Self {
             id: row.id,
             user_id: row.user_id,
-            feature: row.feature.parse().ok(),
+            feature: Feature::from_stored(&row.feature),
             feature_name: row.feature,
             source: Source::ALL
                 .into_iter()

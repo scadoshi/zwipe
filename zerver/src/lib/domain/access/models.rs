@@ -20,18 +20,34 @@ impl Feature {
     /// Every feature.
     pub const ALL: [Self; 1] = [Self::Tune];
 
-    /// The name a grant is stored under and a command takes.
+    /// The name a grant is stored under. `zerver-admin` takes and prints [`Feature::name`].
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Tune => "tune",
         }
     }
+
+    /// The feature's name in the app, which a command takes and prints.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Tune => "workshop",
+        }
+    }
+
+    /// The feature a stored grant names, or `None` for a name this build doesn't know.
+    #[must_use]
+    pub fn from_stored(stored: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|feature| feature.as_str() == stored)
+    }
 }
 
 impl fmt::Display for Feature {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
+        f.write_str(self.name())
     }
 }
 
@@ -45,7 +61,7 @@ pub struct UnknownFeatureError {
 
 /// Every feature's name, for an error.
 fn known_features() -> String {
-    let names: Vec<&str> = Feature::ALL.into_iter().map(Feature::as_str).collect();
+    let names: Vec<&str> = Feature::ALL.into_iter().map(Feature::name).collect();
     names.join(", ")
 }
 
@@ -55,7 +71,7 @@ impl FromStr for Feature {
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|feature| feature.as_str() == raw)
+            .find(|feature| feature.name() == raw)
             .ok_or_else(|| UnknownFeatureError {
                 name: raw.to_owned(),
             })
@@ -228,15 +244,24 @@ mod tests {
     #[test]
     fn every_feature_reads_back_from_its_name_and_no_other_name_does() {
         for feature in Feature::ALL {
-            assert_eq!(feature.as_str().parse::<Feature>(), Ok(feature));
+            assert_eq!(feature.name().parse::<Feature>(), Ok(feature));
         }
-        for raw in ["Tune", "cuts", "", " tune"] {
+        for raw in ["Workshop", "tune", "cuts", "", " workshop"] {
             let err = raw.parse::<Feature>().unwrap_err();
             assert_eq!(
                 err.to_string(),
-                format!("no feature named {raw} (expected tune)")
+                format!("no feature named {raw} (expected workshop)")
             );
         }
+    }
+
+    #[test]
+    fn a_stored_grant_keeps_its_stored_name_apart_from_the_command_s() {
+        for feature in Feature::ALL {
+            assert_eq!(Feature::from_stored(feature.as_str()), Some(feature));
+        }
+        assert_eq!(Feature::from_stored("tune"), Some(Feature::Tune));
+        assert_eq!(Feature::from_stored("workshop"), None);
     }
 
     #[test]

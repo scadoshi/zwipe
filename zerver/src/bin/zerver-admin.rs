@@ -47,7 +47,7 @@
 //!   twice, and each send writes the rows `resend-verification` writes. It stops at the first email
 //!   that may or may not have gone, and names that account.
 //! - `access grant <account> <feature> [--daily <n>] [--expires <date>] [--note <text>]` gives the
-//!   account a feature the server hands out account by account (`tune`). `--daily` is the fresh
+//!   account a feature the server hands out account by account (`workshop`). `--daily` is the fresh
 //!   runs a day the grant carries; without it the account gets the server's free number.
 //!   `--expires` is the last UTC day it is good for. An account that already holds the feature
 //!   is told so and nothing changes: revoke first to change a grant's terms.
@@ -155,7 +155,7 @@ enum AccessCommand {
 struct GrantArgs {
     /// The account: its exact username, its id or its exact email
     account: AccountRef,
-    /// The feature: tune
+    /// The feature: workshop
     #[arg(value_parser = parse_feature)]
     feature: Feature,
     /// Fresh runs a day the grant carries [default: the server's free number]
@@ -174,7 +174,7 @@ struct GrantArgs {
 struct RevokeArgs {
     /// The account: its exact username, its id or its exact email
     account: AccountRef,
-    /// The feature: tune
+    /// The feature: workshop
     #[arg(value_parser = parse_feature)]
     feature: Feature,
     /// How it confirms.
@@ -233,7 +233,9 @@ fn grant_line(held: &HeldGrant, now: DateTime<Utc>) -> String {
     let source = grant.source.map_or("unknown", Source::as_str);
     let mut parts = vec![
         held.username.to_string(),
-        grant.feature_name.clone(),
+        grant
+            .feature
+            .map_or_else(|| grant.feature_name.clone(), |feature| feature.to_string()),
         grant.standing(now).as_str().to_owned(),
         terms(grant),
         format!("by {source}"),
@@ -1406,7 +1408,7 @@ mod tests {
             ),
             (
                 Change::Revoke(Feature::Tune),
-                "Type zatest1 to take tune from it: ",
+                "Type zatest1 to take workshop from it: ",
             ),
         ] {
             let (go, output) = confirm_with(ASK, &change, "zatest1\n");
@@ -1518,8 +1520,14 @@ mod tests {
                 AdminMail::Sends,
             ),
             (&["removed-printings"], AdminMail::Silent),
-            (&["access", "grant", "zatest1", "tune"], AdminMail::Silent),
-            (&["access", "revoke", "zatest1", "tune"], AdminMail::Silent),
+            (
+                &["access", "grant", "zatest1", "workshop"],
+                AdminMail::Silent,
+            ),
+            (
+                &["access", "revoke", "zatest1", "workshop"],
+                AdminMail::Silent,
+            ),
             (&["access", "list"], AdminMail::Silent),
             (
                 &[
@@ -1556,7 +1564,8 @@ mod tests {
 
     #[test]
     fn access_grant_reads_its_account_feature_and_terms() {
-        let AccessCommand::Grant(plain) = access_command(&["access", "grant", "zatest1", "tune"])
+        let AccessCommand::Grant(plain) =
+            access_command(&["access", "grant", "zatest1", "workshop"])
         else {
             panic!("a grant");
         };
@@ -1568,7 +1577,7 @@ mod tests {
             "access",
             "grant",
             "dummy@test.local",
-            "tune",
+            "workshop",
             "--daily",
             "20",
             "--expires",
@@ -1590,19 +1599,26 @@ mod tests {
         assert_eq!(err.kind(), ErrorKind::ValueValidation, "{err}");
         assert!(
             err.to_string()
-                .contains("no feature named cuts (expected tune)"),
+                .contains("no feature named cuts (expected workshop)"),
             "{err}"
         );
         for args in [
-            &["access", "revoke", "zatest1", "Tune"][..],
+            &["access", "revoke", "zatest1", "Workshop"][..],
             &["access", "list", "--feature", "adds"],
-            &["access", "grant", "zatest1", "tune", "--daily", "0"],
-            &["access", "grant", "zatest1", "tune", "--daily", "unlimited"],
+            &["access", "grant", "zatest1", "workshop", "--daily", "0"],
             &[
                 "access",
                 "grant",
                 "zatest1",
-                "tune",
+                "workshop",
+                "--daily",
+                "unlimited",
+            ],
+            &[
+                "access",
+                "grant",
+                "zatest1",
+                "workshop",
                 "--expires",
                 "tomorrow",
             ],
@@ -1610,7 +1626,7 @@ mod tests {
                 "access",
                 "grant",
                 "zatest1",
-                "tune",
+                "workshop",
                 "--expires",
                 "2027-02-30",
             ],
@@ -1635,7 +1651,7 @@ mod tests {
     #[test]
     fn access_revoke_confirms_and_access_list_filters() {
         let AccessCommand::Revoke(revoke) =
-            access_command(&["access", "revoke", "zatest1", "tune", "--yes"])
+            access_command(&["access", "revoke", "zatest1", "workshop", "--yes"])
         else {
             panic!("a revoke");
         };
@@ -1651,7 +1667,7 @@ mod tests {
         );
         assert_eq!(go, Go::DryRun);
         assert!(
-            output.starts_with("dry run: would take tune from zatest1 ("),
+            output.starts_with("dry run: would take workshop from zatest1 ("),
             "{output}"
         );
 
@@ -1659,9 +1675,14 @@ mod tests {
             panic!("a list");
         };
         assert!(all.feature.is_none() && all.user.is_none());
-        let AccessCommand::List(some) =
-            access_command(&["access", "list", "--feature", "tune", "--user", "zatest1"])
-        else {
+        let AccessCommand::List(some) = access_command(&[
+            "access",
+            "list",
+            "--feature",
+            "workshop",
+            "--user",
+            "zatest1",
+        ]) else {
             panic!("a list");
         };
         assert_eq!(some.feature, Some(Feature::Tune));
@@ -1705,14 +1726,14 @@ mod tests {
         };
         assert_eq!(
             grant_line(&held, at),
-            "zatest1  tune  live  the free runs a day, no end  by admin  granted 2026-12-29 09:30:00 UTC"
+            "zatest1  workshop  live  the free runs a day, no end  by admin  granted 2026-12-29 09:30:00 UTC"
         );
         held.grant.daily_runs = NonZeroU32::new(20);
         held.grant.expires_at = Some(Utc.with_ymd_and_hms(2027, 2, 1, 0, 0, 0).unwrap());
         held.grant.note = Some("beta tester".to_owned());
         assert_eq!(
             grant_line(&held, at),
-            "zatest1  tune  live  20 runs a day, until 2027-02-01 00:00:00 UTC  by admin  granted 2026-12-29 09:30:00 UTC  (beta tester)"
+            "zatest1  workshop  live  20 runs a day, until 2027-02-01 00:00:00 UTC  by admin  granted 2026-12-29 09:30:00 UTC  (beta tester)"
         );
         held.grant.revoked_at = Some(at);
         assert!(
