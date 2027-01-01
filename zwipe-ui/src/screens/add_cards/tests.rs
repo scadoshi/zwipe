@@ -3001,9 +3001,9 @@ fn an_add_again_after_a_refused_undo_counts_the_card_once() {
         ticket: claim,
         taken: None,
     }));
+    let again = ticket_of(&state.update(Action::Swipe(Direction::Right)));
     let _refused = state.update(Action::Failed { ticket: delete });
     assert_eq!(state.fill(), with_it, "the deck still holds it");
-    let again = ticket_of(&state.update(Action::Swipe(Direction::Right)));
     let _held = state.update(Action::AlreadyIn { ticket: again });
     assert_eq!(state.fill(), with_it, "one copy, counted once");
 }
