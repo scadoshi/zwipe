@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH day AS (\n                   SELECT date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start\n               )\n               SELECT COALESCE(SUM(w.cost_micro_usd), 0)::BIGINT AS \"month_micro_usd!\",\n                      COALESCE(SUM(w.cost_micro_usd)\n                          FILTER (WHERE w.created_at >= (SELECT start FROM day)), 0)::BIGINT\n                          AS \"day_micro_usd!\",\n                      (SELECT COUNT(DISTINCT r.user_id) FROM tune_runs r\n                        WHERE r.created_at >= (SELECT start FROM day)) AS \"accounts!\",\n                      (SELECT COUNT(DISTINCT r.user_id) FROM tune_runs r\n                        JOIN users u ON u.id = r.user_id\n                        WHERE r.created_at >= (SELECT start FROM day)\n                          AND u.created_at >= (SELECT start FROM day)) AS \"new_accounts!\"\n               FROM workshop_usage w\n               WHERE w.created_at >= date_trunc('month', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "month_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "day_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "accounts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "new_accounts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "91f484bd336c5e8906121339e521b56d60ceef94f437f8c9c8915b9f1f01cb7a"
+}

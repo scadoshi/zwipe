@@ -66,8 +66,34 @@ fn run_limit_secs() -> f64 {
     RUN_LIMIT.as_secs_f64()
 }
 
+/// Gives run `run_id` its own tokens and cost in the app's usage, on `executor`, in place of what
+/// it was held at. The row is there even when the run's account was deleted while it worked.
+async fn count_usage<'c, E>(
+    executor: E,
+    run_id: Uuid,
+    usage: TokenUsage,
+    cost_micro_usd: i64,
+) -> Result<(), sqlx::Error>
+where
+    E: sqlx::Executor<'c, Database = sqlx::Postgres>,
+{
+    query!(
+        "UPDATE workshop_usage
+         SET tokens_in = $2, tokens_out = $3, cost_micro_usd = $4
+         WHERE run_id = $1",
+        run_id,
+        stored(usage.tokens_in),
+        stored(usage.tokens_out),
+        cost_micro_usd,
+    )
+    .execute(executor)
+    .await?;
+    Ok(())
+}
+
 /// What `user_id` has run on the UTC day of `now`, and what every run cost that day and month, on
-/// `executor`. A run still at work has no cost yet and counts as [`RUN_AT_WORK_MICRO_USD`].
+/// `executor`. The cost is read from `workshop_usage`, which names no account, so runs of accounts
+/// since deleted count. A run still at work counts as [`RUN_AT_WORK_MICRO_USD`].
 async fn used<'c, E>(
     executor: E,
     user_id: Uuid,
@@ -85,20 +111,15 @@ where
                         OR (status = 'pending'
                             AND created_at > $3::timestamptz - make_interval(secs => $2)))
                ) AS "runs_today!",
-               COALESCE(SUM(r.counted), 0)::BIGINT AS "month_micro_usd!",
-               COALESCE(SUM(r.counted) FILTER (
-                   WHERE r.created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+               COALESCE(SUM(w.cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
+               COALESCE(SUM(w.cost_micro_usd) FILTER (
+                   WHERE w.created_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
                ), 0)::BIGINT AS "day_micro_usd!"
-           FROM (SELECT created_at,
-                        CASE WHEN status = 'pending'
-                              AND created_at > $3::timestamptz - make_interval(secs => $2)
-                             THEN $4 ELSE cost_micro_usd END AS counted
-                 FROM tune_runs) r
-           WHERE r.created_at >= date_trunc('month', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
+           FROM workshop_usage w
+           WHERE w.created_at >= date_trunc('month', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
         user_id,
         run_limit_secs(),
         now,
-        RUN_AT_WORK_MICRO_USD,
     )
     .fetch_one(executor)
     .await?;
@@ -139,18 +160,18 @@ impl TuneRepository for Postgres {
             r#"WITH day AS (
                    SELECT date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start
                )
-               SELECT COALESCE(SUM(r.cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
-                      COALESCE(SUM(r.cost_micro_usd)
-                          FILTER (WHERE r.created_at >= day.start), 0)::BIGINT AS "day_micro_usd!",
-                      COUNT(DISTINCT r.user_id)
-                          FILTER (WHERE r.created_at >= day.start) AS "accounts!",
-                      COUNT(DISTINCT r.user_id)
-                          FILTER (WHERE r.created_at >= day.start
-                                    AND u.created_at >= day.start) AS "new_accounts!"
-               FROM tune_runs r
-               JOIN users u ON u.id = r.user_id
-               CROSS JOIN day
-               WHERE r.created_at >= date_trunc('month', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
+               SELECT COALESCE(SUM(w.cost_micro_usd), 0)::BIGINT AS "month_micro_usd!",
+                      COALESCE(SUM(w.cost_micro_usd)
+                          FILTER (WHERE w.created_at >= (SELECT start FROM day)), 0)::BIGINT
+                          AS "day_micro_usd!",
+                      (SELECT COUNT(DISTINCT r.user_id) FROM tune_runs r
+                        WHERE r.created_at >= (SELECT start FROM day)) AS "accounts!",
+                      (SELECT COUNT(DISTINCT r.user_id) FROM tune_runs r
+                        JOIN users u ON u.id = r.user_id
+                        WHERE r.created_at >= (SELECT start FROM day)
+                          AND u.created_at >= (SELECT start FROM day)) AS "new_accounts!"
+               FROM workshop_usage w
+               WHERE w.created_at >= date_trunc('month', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'"#,
             now,
         )
         .fetch_one(&self.pool)
@@ -310,9 +331,14 @@ impl TuneRepository for Postgres {
             return Ok(Reservation::NoRunsLeft);
         }
         query!(
-            "INSERT INTO tune_runs
-                 (id, user_id, deck_id, feature, deck_fingerprint, prompt_version, model, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')",
+            "WITH run AS (
+                 INSERT INTO tune_runs
+                     (id, user_id, deck_id, feature, deck_fingerprint, prompt_version, model,
+                      status)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
+                 RETURNING id, feature, model, created_at)
+             INSERT INTO workshop_usage (run_id, feature, model, cost_micro_usd, created_at)
+             SELECT id, feature, model, $8, created_at FROM run",
             run_id,
             key.user_id,
             key.deck_id,
@@ -320,6 +346,7 @@ impl TuneRepository for Postgres {
             key.fingerprint,
             key.prompt_version,
             key.model,
+            RUN_AT_WORK_MICRO_USD,
         )
         .execute(&mut *tx)
         .await?;
@@ -363,6 +390,8 @@ impl TuneRepository for Postgres {
         cost_micro_usd: i64,
         answer: &CheckedAnswer,
     ) -> Result<(), anyhow::Error> {
+        let mut tx = self.pool.begin().await?;
+        count_usage(&mut *tx, run_id, usage, cost_micro_usd).await?;
         query!(
             "UPDATE tune_runs
              SET status = 'ok', tokens_in = $2, tokens_out = $3, cost_micro_usd = $4, answer = $5
@@ -373,8 +402,9 @@ impl TuneRepository for Postgres {
             cost_micro_usd,
             Json(answer) as _,
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        tx.commit().await?;
         Ok(())
     }
 
@@ -385,6 +415,8 @@ impl TuneRepository for Postgres {
         cost_micro_usd: i64,
         failure: Option<Failure>,
     ) -> Result<(), anyhow::Error> {
+        let mut tx = self.pool.begin().await?;
+        count_usage(&mut *tx, run_id, usage, cost_micro_usd).await?;
         query!(
             "UPDATE tune_runs
              SET status = 'failed', tokens_in = $2, tokens_out = $3, cost_micro_usd = $4,
@@ -398,8 +430,9 @@ impl TuneRepository for Postgres {
             cost_micro_usd,
             failure.map(Failure::as_str),
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        tx.commit().await?;
         Ok(())
     }
 

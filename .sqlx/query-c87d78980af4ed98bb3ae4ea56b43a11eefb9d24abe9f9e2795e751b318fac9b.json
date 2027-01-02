@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH run AS (\n                 INSERT INTO tune_runs\n                     (id, user_id, deck_id, feature, deck_fingerprint, prompt_version, model,\n                      status)\n                 VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')\n                 RETURNING id, feature, model, created_at)\n             INSERT INTO workshop_usage (run_id, feature, model, cost_micro_usd, created_at)\n             SELECT id, feature, model, $8, created_at FROM run",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c87d78980af4ed98bb3ae4ea56b43a11eefb9d24abe9f9e2795e751b318fac9b"
+}

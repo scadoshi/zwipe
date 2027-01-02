@@ -26,7 +26,7 @@ use zwipe::domain::access::models::{Feature as AccessFeature, GrantOutcome, NewG
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::tune::models::{
-    Audience, CutsOutcome, Feature, Limits, Reservation, RunKey, RunState, Settings,
+    Audience, CutsOutcome, Feature, Limits, Reservation, RunKey, RunState, Settings, TokenUsage,
 };
 use zwipe::domain::tune::ports::{Checking, Efforts, Operator, TuneRepository};
 use zwipe::domain::{access, deck, tune};
@@ -122,8 +122,12 @@ async fn ran(pool: &PgPool, user_id: Uuid, cost_micro_usd: i64, at: DateTime<Utc
 
 async fn store(pool: &PgPool, user_id: Uuid, cost: i64, at: DateTime<Utc>, status: &str) {
     sqlx::query(
-        "INSERT INTO tune_runs (id, user_id, feature, deck_fingerprint, prompt_version, model, \
-         cost_micro_usd, status, created_at) VALUES ($1, $2, 'cuts', 'f', 'cuts-0', 'm', $3, $5, $4)",
+        "WITH run AS ( \
+           INSERT INTO tune_runs (id, user_id, feature, deck_fingerprint, prompt_version, model, \
+             cost_micro_usd, status, created_at) \
+           VALUES ($1, $2, 'cuts', 'f', 'cuts-0', 'm', $3, $5, $4) RETURNING *) \
+         INSERT INTO workshop_usage (run_id, feature, model, cost_micro_usd, created_at) \
+         SELECT id, feature, model, cost_micro_usd, created_at FROM run",
     )
     .bind(Uuid::new_v4())
     .bind(user_id)
@@ -247,7 +251,7 @@ async fn run_to_the_end(tune: &Tune, advisor: &ScriptedAdvisor, user_id: Uuid, d
 
 /// What the store holds for the month.
 async fn spent(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM tune_runs")
+    sqlx::query_scalar("SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM workshop_usage")
         .fetch_one(pool)
         .await
         .unwrap()
@@ -318,7 +322,8 @@ async fn the_status_and_the_reservation_hold_to_the_same_lowered_number(pool: Pg
 
     // A day's spending is its own: the same dollars a day earlier only make the share smaller.
     sqlx::query(
-        "UPDATE tune_runs SET created_at = $1 WHERE cost_micro_usd > 0 AND status = 'failed'",
+        "UPDATE workshop_usage SET created_at = $1 \
+         WHERE run_id IN (SELECT id FROM tune_runs WHERE cost_micro_usd > 0 AND status = 'failed')",
     )
     .bind(yesterday)
     .execute(&pool)
@@ -464,20 +469,23 @@ async fn two_hundred_runs_started_at_once_stop_at_the_same_line(pool: PgPool) {
     assert_eq!(used.spend.day_micro_usd, 6_300_000, "at work, in the day");
     assert_eq!(used.spend.month_micro_usd, 6_300_000, "and in the month");
 
-    // A finished run counts what it cost, and one past its time limit what it was charged.
-    sqlx::query("UPDATE tune_runs SET status = 'ok', cost_micro_usd = 50000")
+    // Runs lost with their server cost something nobody knows, so they stay held at six cents.
+    assert_eq!(repo.fail_pending_runs().await.unwrap(), 105);
+    let later = Utc.with_ymd_and_hms(2026, 12, 1, 23, 0, 0).unwrap();
+    let used = repo.fetch_used_at(spender, later).await.unwrap();
+    assert_eq!(used.spend.month_micro_usd, 6_300_000);
+
+    // A finished run counts what it cost.
+    sqlx::query("UPDATE workshop_usage SET cost_micro_usd = 50000")
         .execute(&pool)
         .await
         .unwrap();
     let used = repo.fetch_used_at(spender, first).await.unwrap();
     assert_eq!(used.spend.month_micro_usd, 105 * 50_000);
-    sqlx::query("UPDATE tune_runs SET status = 'pending', cost_micro_usd = 0")
+    sqlx::query("DELETE FROM workshop_usage")
         .execute(&pool)
         .await
         .unwrap();
-    let later = Utc.with_ymd_and_hms(2026, 12, 1, 23, 0, 0).unwrap();
-    let used = repo.fetch_used_at(spender, later).await.unwrap();
-    assert_eq!(used.spend.month_micro_usd, 0, "no longer at work");
 
     // With a dollar left on the last day, only the cap stops them: 17 at six cents reach it.
     let last = Utc.with_ymd_and_hms(2026, 12, 31, 15, 0, 0).unwrap();
@@ -487,4 +495,50 @@ async fn two_hundred_runs_started_at_once_stop_at_the_same_line(pool: PgPool) {
         .unwrap();
     store(&pool, spender, 49 * DOLLAR, later, "ok").await;
     assert_eq!(rush(&pool, &players, deck_id, last).await, 17);
+}
+
+#[sqlx::test]
+async fn a_deleted_account_takes_nothing_off_the_spend(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let cards = cards();
+    seed_cards(&pool, &cards).await;
+    let repo = Postgres::from_pool(pool.clone());
+    let (token, leaver) = account(&app, "leaver", clock()).await;
+    let (_, stayer) = account(&app, "stayer", clock()).await;
+    let deck_id = deck_of(&app, &token, &cards).await;
+    ran(&pool, leaver, DOLLAR, clock()).await;
+    let at_work = Uuid::new_v4();
+    sqlx::query("ALTER TABLE tune_runs ALTER COLUMN created_at SET DEFAULT '2026-11-10 12:00+00'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let reserved = repo
+        .reserve_run_at(at_work, &key(leaver, deck_id), limits(), clock())
+        .await
+        .unwrap();
+    assert_eq!(reserved, Reservation::Reserved);
+    let spend = async || repo.fetch_used_at(stayer, clock()).await.unwrap().spend;
+    let before = spend().await;
+    assert_eq!(before.month_micro_usd, DOLLAR + 60_000);
+
+    sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(leaver)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let runs: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tune_runs")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(runs, 0, "the account's runs go with it");
+    assert_eq!(spend().await, before, "what they cost stays counted");
+
+    // A run that ends after its account is gone still counts what it cost.
+    repo.fail_run(at_work, TokenUsage::default(), 70_000, None)
+        .await
+        .unwrap();
+    assert_eq!(spend().await.month_micro_usd, DOLLAR + 70_000);
+    let report = repo.fetch_day_report(clock()).await.unwrap();
+    assert_eq!(report.spend.month_micro_usd, DOLLAR + 70_000);
+    assert_eq!(report.accounts, 0);
 }

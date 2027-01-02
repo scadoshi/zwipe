@@ -745,8 +745,12 @@ async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
     };
     assert_eq!(roomy.status(&token).await["paused"], false);
     sqlx::query(
-        "INSERT INTO tune_runs (id, user_id, feature, deck_fingerprint, prompt_version, model, \
-         cost_micro_usd, status) VALUES ($1, $2, 'cuts', 'f', 'cuts-0', 'm', 1000000, 'failed')",
+        "WITH run AS ( \
+           INSERT INTO tune_runs (id, user_id, feature, deck_fingerprint, prompt_version, model, \
+             cost_micro_usd, status) \
+           VALUES ($1, $2, 'cuts', 'f', 'cuts-0', 'm', 1000000, 'failed') RETURNING *) \
+         INSERT INTO workshop_usage (run_id, feature, model, cost_micro_usd) \
+         SELECT id, feature, model, cost_micro_usd FROM run",
     )
     .bind(Uuid::new_v4())
     .bind(user_id.parse::<Uuid>().unwrap())
@@ -766,7 +770,7 @@ async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
         "a paused request called no model"
     );
 
-    sqlx::query("UPDATE tune_runs SET created_at = created_at - INTERVAL '32 days'")
+    sqlx::query("UPDATE workshop_usage SET created_at = created_at - INTERVAL '32 days'")
         .execute(&roomy.pool)
         .await
         .unwrap();

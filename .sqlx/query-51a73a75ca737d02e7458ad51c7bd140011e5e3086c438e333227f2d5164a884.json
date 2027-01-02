@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workshop_usage\n         SET tokens_in = $2, tokens_out = $3, cost_micro_usd = $4\n         WHERE run_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51a73a75ca737d02e7458ad51c7bd140011e5e3086c438e333227f2d5164a884"
+}
