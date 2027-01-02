@@ -44,10 +44,9 @@
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");
                     var draw = function () {
-                        document.querySelectorAll("[data-art]").forEach(function (el) {
-                            el.childNodes.forEach(function (n) {
-                                if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
-                            });
+                        document.querySelectorAll(".logo-art-whole").forEach(function (whole) {
+                            var art = whole.parentNode.querySelector("path");
+                            if (!art.getAttribute("d")) art.setAttribute("d", whole.getAttribute("d"));
                         });
                     };
                     // A page still arriving draws its logos once it has them all.
@@ -70,7 +69,7 @@
              Puts the body on the stored theme so the page never flashes the
              default. Without script none of this runs, no class lands on the
              root, and the page shows its settled, prerendered self, the logos
-             drawn from their `data-art`. -->
+             drawn whole. -->
         <script>
             (function () {
                 var root = document.documentElement;

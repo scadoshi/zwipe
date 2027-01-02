@@ -8,10 +8,10 @@
 //! follows the scroll there (`assets/header_hide.js`).
 
 use components::{
-    BackArrow, Decode, HeaderTitle, NavBar, ScreenHint, TitleAction, TitleInHeader, use_min_width,
+    BackArrow, HeaderTitle, Logo, LogoDecode, NavBar, ScreenHint, TitleAction, TitleInHeader,
+    use_min_width,
 };
 use dioxus::prelude::*;
-use zwipe_core::domain::logo;
 
 use crate::inbound::app::EscBack;
 use crate::inbound::cards::card_search::NavSearch;
@@ -389,7 +389,7 @@ fn NavLogo() -> Element {
             "aria-hidden": "true",
             onmouseenter: move |_| hovering.set(true),
             onmouseleave: move |_| hovering.set(false),
-            Decode { text: logo::Z, hover: hovering }
+            LogoDecode { logo: Logo::Z, hover: hovering }
         }
     }
 }
@@ -484,12 +484,8 @@ mod tests {
             html.contains("class=\"nav-logo\"") && html.contains("aria-hidden=\"true\""),
             "the art is hidden from screen readers, the link's label names it: {html}"
         );
-        let art = html
-            .split_once('>')
-            .and_then(|(_, rest)| rest.split_once("</span>"))
-            .map(|(art, _)| art);
         assert!(
-            art.is_some_and(|art| !art.is_empty() && art.chars().all(char::is_whitespace)),
+            html.contains("--columns:14;--rows:7;") && !html.contains("d=\"M"),
             "the art starts blank, its size kept, for the decode to draw it: {html}"
         );
     }

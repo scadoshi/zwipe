@@ -1,8 +1,7 @@
 //! The mark over three counters: the panel Home's scoped hero draws in.
 
-use components::{Decode, Panel, StatsStrip};
+use components::{Logo, LogoDecode, Panel, StatsStrip};
 use dioxus::prelude::*;
-use zwipe_core::domain::logo;
 use zwipe_ui::home::Figures;
 
 /// The strip's three figures with their labels, `None` each while loading.
@@ -24,7 +23,7 @@ pub fn HeroPanel(
         div { class: "home-hero",
             Panel {
                 div { class: "hero-head",
-                    div { class: "logo", Decode { text: logo::ZWIPE } }
+                    div { class: "logo", LogoDecode { logo: Logo::Zwipe } }
                     for roll_key in [roll_key] {
                         StatsStrip {
                             key: "{roll_key}",

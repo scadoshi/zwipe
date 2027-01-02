@@ -5,23 +5,22 @@
 
 use components::icons::CHECK;
 use components::{
-    DockAction, DrawerSheet, THEME_GROUPS, TOAST_QUICK, ThemeConfig, ToastOptions,
+    DockAction, DrawerSheet, Logo, LogoArt, THEME_GROUPS, TOAST_QUICK, ThemeConfig, ToastOptions,
     use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
-use zwipe_core::domain::logo::Z;
 use zwipe_core::domain::user::settings;
 
 use super::APP_ICON_FAILED;
 use crate::outbound::app_icon;
 
-/// The tile: the mark as text in a theme's own class, so it is the same glyph
-/// and colors `zcripts/ios/icon.py` renders, with nothing bundled to show it.
+/// The tile: the mark drawn in a theme's own class, so it has the shapes and
+/// colors `zcripts/ios/icon.py` renders, with nothing bundled to show it.
 #[component]
 fn IconTile(theme: String, mode: String) -> Element {
     rsx! {
         div { class: "app-icon-tile theme-{theme}-{mode}",
-            pre { "{Z.trim_end()}" }
+            LogoArt { art: Logo::Z.art() }
         }
     }
 }

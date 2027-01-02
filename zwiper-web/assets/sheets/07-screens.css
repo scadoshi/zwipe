@@ -2679,11 +2679,7 @@ img.card-ghost {
  ================= */
 
 .logo {
-    font-family: "JetBrains Mono", monospace;
     font-size: clamp(0.5rem, 2.5vw, 1.4rem);
-    line-height: 0.9;
-    white-space: pre;
-    text-align: left;
     padding: var(--space-4);
     margin: var(--space-4);
     color: var(--logo);

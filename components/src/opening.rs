@@ -19,8 +19,8 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use orangui_core::decode;
-use zwipe_core::domain::logo;
 
+use crate::logo_art::{Logo, LogoArt};
 use crate::opening_art::ART;
 use crate::swipe_stack::sleep;
 
@@ -508,7 +508,9 @@ pub fn Opening(children: Element) -> Element {
             "data-logo": if known && now.logo_shown() { "show" } else { "gone" },
             div { class: "opening-logo", "aria-hidden": "true",
                 // The ghost holds the art's full size while it decodes, so the logo never drifts.
-                div { class: "logo opening-logo-ghost", {logo::ZWIPE} }
+                div { class: "logo opening-logo-ghost",
+                    LogoArt { art: Logo::Zwipe.art() }
+                }
                 div { class: "logo",
                     Mark {
                         shown: known && now.logo_shown(),
@@ -549,12 +551,12 @@ type FrameAt = fn(&str, usize, usize) -> String;
 
 /// The opening's logo. It is blank until `shown`, then decodes in out of noise, left to right,
 /// and once `shown` goes false it fizzles: the same two waves run the other way, the art turning
-/// to noise and the noise clearing, as a [`crate::Decode`] does inside a splash. A pass that is
+/// to noise and the noise clearing, as a [`orangui::Decode`] does inside a splash. A pass that is
 /// overtaken stops where it is and the next one carries on from there. `still` (reduced motion)
 /// skips both passes: the art shows whole and the stylesheet fades it.
 #[component]
 fn Mark(shown: bool, still: bool) -> Element {
-    let mut art = use_signal(|| decode::blank(logo::ZWIPE));
+    let mut art = use_signal(|| decode::blank(Logo::Zwipe.art()));
     // Whether the logo has decoded in, so only a logo that was on the page fizzles.
     let mut entered = use_signal(|| false);
     // Bumped by every pass, so a running pass sees it has been overtaken.
@@ -563,7 +565,7 @@ fn Mark(shown: bool, still: bool) -> Element {
         let mine = pass.peek().wrapping_add(1);
         pass.set(mine);
         if still {
-            art.set(logo::ZWIPE.to_string());
+            art.set(Logo::Zwipe.art().to_owned());
             return;
         }
         let (ms, frame_at): (u32, FrameAt) = if shown {
@@ -582,16 +584,18 @@ fn Mark(shown: bool, still: bool) -> Element {
                 if *pass.peek() != mine {
                     return;
                 }
-                art.set(frame_at(logo::ZWIPE, frame, frames));
+                art.set(frame_at(Logo::Zwipe.art(), frame, frames));
             }
             art.set(if shown {
-                logo::ZWIPE.to_string()
+                Logo::Zwipe.art().to_owned()
             } else {
-                decode::blank(logo::ZWIPE)
+                decode::blank(Logo::Zwipe.art())
             });
         });
     }));
-    rsx! { "{art}" }
+    rsx! {
+        LogoArt { art: art() }
+    }
 }
 
 #[cfg(test)]

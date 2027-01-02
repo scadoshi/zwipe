@@ -148,7 +148,7 @@ body {
    background, rounded the way iOS rounds the home screen icon. A hairline
    ring inside the edge, in the tile theme's own text color, keeps the tile
    visible when its theme is the drawer's own (Match theme, the current
-   theme). The line height is the app icon's, tighter than the logo's. */
+   theme). */
 .app-icon-tile {
     display: flex;
     align-items: center;
@@ -162,11 +162,8 @@ body {
     overflow: hidden;
 }
 
-.app-icon-tile pre {
-    margin: 0;
-    font-family: "JetBrains Mono", monospace;
+.app-icon-tile .logo-art {
     font-size: 0.24rem;
-    line-height: 0.84;
     color: var(--logo);
 }
 

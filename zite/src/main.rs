@@ -2,9 +2,9 @@
 //! pages. The per-token pages (shared deck, verify, confirm email, reset) render in the browser.
 
 use ::components::{
-    BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, ModePair, NAV_GLIDE_JS, NavBar,
-    NavCtaIcon, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame, SheetWide,
-    THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_ease,
+    BRAND_RESET_JS, COMPONENTS_CSS, FONTS_CSS, Logo, LogoDecode, MAGIC_CSS, ModePair, NAV_GLIDE_JS,
+    NavBar, NavCtaIcon, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame,
+    SheetWide, THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_ease,
 };
 use dioxus::prelude::*;
 
@@ -27,7 +27,6 @@ const FAVICON_16: Asset = asset!("/assets/favicon-16x16.png");
 const FAVICON_32: Asset = asset!("/assets/favicon-32x32.png");
 const APPLE_TOUCH_ICON: Asset = asset!("/assets/icon-180.png");
 const MANIFEST: Asset = asset!("/assets/site.webmanifest");
-const Z_LOGO: &str = zwipe_core::domain::logo::Z;
 
 /// The complete `JetBrains Mono` faces components' `FONTS_CSS` names, bundled
 /// without a hash suffix so its `/assets/` urls find them. They are the
@@ -413,11 +412,9 @@ pub fn Nav(
                     span {
                         class: "nav-logo",
                         "aria-hidden": "true",
-                        // Served blank for the decode; drawn from here without script.
-                        "data-art": Z_LOGO,
                         onmouseenter: move |_| hovering.set(true),
                         onmouseleave: move |_| hovering.set(false),
-                        Decode { text: Z_LOGO, hover: hovering }
+                        LogoDecode { logo: Logo::Z, hover: hovering, prerendered: true }
                     }
                 }
                 if let Some(back) = back {

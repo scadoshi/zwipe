@@ -1,12 +1,10 @@
 use components::{
-    Decode, ExternalLink, ExternalLinkButton, NavCtaIcon, Opening, Replay, SplashGate,
+    ExternalLink, ExternalLinkButton, Logo, LogoDecode, NavCtaIcon, Opening, Replay, SplashGate,
 };
 use dioxus::prelude::*;
 
 use crate::components::{CountsLine, HomeDemo, PageMeta};
 use crate::{APP_BASE, Footer, Nav, STORES};
-
-const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
 
 /// App Store listing: canonical download + review source.
 const APP_STORE_URL: &str = "https://apps.apple.com/us/app/zwipe-tcg/id6761341603";
@@ -103,7 +101,7 @@ const LOGO_AT_MS: u32 = 300;
 /// When the counts start to roll, as they ease in (the stylesheet's delay for the counts' line).
 const COUNTS_AT_MS: u32 = 1200;
 
-/// Holds the entrances in `children` ([`Decode`], [`CountUp`](components::CountUp)) behind a
+/// Holds the entrances in `children` ([`LogoDecode`], [`CountUp`](components::CountUp)) behind a
 /// [`SplashGate`] that opens `at_ms` after mount, or at once under reduced motion, so the first
 /// screen comes in one piece after another.
 #[component]
@@ -137,7 +135,7 @@ fn HomeSplash() -> Element {
             div { class: "home-intro-stage",
                 div { class: "home-intro-sphere", Opening {} }
                 div { class: "home-intro-body",
-                    // The page heading for crawlers and screen readers; the ASCII logo is the
+                    // The page heading for crawlers and screen readers; the drawn logo is the
                     // visual title, so this is visually hidden and the logo is hidden from
                     // screen readers.
                     h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
@@ -148,9 +146,7 @@ fn HomeSplash() -> Element {
                                 key: "logo{run}",
                                 class: "logo home-intro-logo",
                                 "aria-hidden": "true",
-                                // Served blank for the decode; drawn from here without script.
-                                "data-art": LOGO_ASCII,
-                                Decode { text: LOGO_ASCII }
+                                LogoDecode { logo: Logo::Zwipe, prerendered: true }
                             }
                         }
                     }
