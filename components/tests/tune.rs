@@ -1065,6 +1065,28 @@ fn the_grown_boxs_head_waits_folded_with_the_cards_name_and_a_close_x() {
 }
 
 #[test]
+fn the_box_stays_over_the_card_until_it_has_shrunk() {
+    let rest = rule(TUNE_SHEET, ".reason-slot");
+    assert!(
+        rest.contains("z-index: 0;"),
+        "under the card at rest: {rest}"
+    );
+    assert!(
+        rest.contains("transition: z-index 0s linear 180ms;"),
+        "closing, it keeps its layer as long as the box shrinks: {rest}"
+    );
+    let text = rule(TUNE_SHEET, ".reason-float > .reason-box > .reason-box-text");
+    assert!(text.contains("max-height 180ms"), "{text}");
+    let charts = rule(TUNE_SHEET, ".reason-grow-shut");
+    assert!(charts.contains("grid-template-rows 180ms"), "{charts}");
+    let open = rule(TUNE_SHEET, ".reason-slot-open");
+    assert!(
+        open.contains("transition: z-index 0s;"),
+        "opening, it is over the card at once: {open}"
+    );
+}
+
+#[test]
 fn the_page_dims_behind_the_box_only_while_it_is_grown() {
     let html = reason_box(false, Drafts::default(), true);
     assert!(
@@ -1204,6 +1226,7 @@ fn the_box_and_the_questions_ease_on_the_shared_curve_and_hold_still_under_reduc
         "}",
     );
     for part in [
+        ".reason-slot,",
         ".reason-float > .reason-box > .reason-box-text,",
         ".reason-float > .reason-box-grown > .reason-box-text,",
         ".reason-grow,",

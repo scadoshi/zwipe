@@ -2304,15 +2304,21 @@
    thumbs in a row under it. The slot keeps the box's place in the column at
    its resting height through a hidden copy, and the box itself floats on that
    place, so growing it moves nothing under it. */
+/* At rest it lies under the card, which swipes over it. Closing, it holds the
+   layer it had open until the box is back to its size, so the box shrinks over
+   the card. */
 .reason-slot {
     position: relative;
+    z-index: 0;
     width: 100%;
+    transition: z-index 0s linear 180ms;
 }
 
 /* With the charts or the questions open it stands over the page, and a press
    anywhere off it lands on the layer behind it. */
 .reason-slot-open {
     z-index: var(--overlay-z, 240);
+    transition: z-index 0s;
 }
 
 .reason-away {
@@ -2710,6 +2716,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .reason-float > .reason-box,
+    .reason-slot,
     .reason-float > .reason-box > .reason-box-text,
     .reason-float > .reason-box-grown > .reason-box-text,
     .reason-grow,
