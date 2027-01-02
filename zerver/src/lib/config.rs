@@ -216,8 +216,8 @@ pub struct TuneConfig {
     /// and on each cut's check (`WORKSHOP_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
     /// `high`. Lower is faster and cheaper.
     pub efforts: Efforts,
-    /// Who Tune is open to (`WORKSHOP_ACCESS`): `granted`, the default, for accounts with a live
-    /// `tune` grant only, or `everyone`.
+    /// Who Tune is open to (`WORKSHOP_ACCESS`): `everyone`, the default, or `granted` for accounts
+    /// with a live `tune` grant only.
     pub audience: Audience,
     /// The scripted advisor's state when `WORKSHOP_ADVISOR=scripted` (`WORKSHOP_SCRIPTED_STATE`,
     /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
@@ -960,13 +960,13 @@ mod tests {
     }
 
     #[test]
-    fn tune_is_open_to_granted_accounts_unless_the_setting_says_everyone() {
+    fn tune_is_open_to_everyone_unless_the_setting_says_granted() {
         let audience =
             |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.audience);
-        assert_eq!(audience(&[]).unwrap(), Audience::Granted);
+        assert_eq!(audience(&[]).unwrap(), Audience::Everyone);
         assert_eq!(
             audience(&[("WORKSHOP_ACCESS", " ")]).unwrap(),
-            Audience::Granted
+            Audience::Everyone
         );
         assert_eq!(
             audience(&[("WORKSHOP_ACCESS", "granted")]).unwrap(),

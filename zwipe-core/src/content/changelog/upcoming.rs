@@ -8,6 +8,17 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // Workshop, open to every account.
+    Release {
+        version: Version::new(1, 40, 0),
+        date: None,
+        entries: &[
+            "Workshop, a new button on your deck that suggests changes, each with its reason",
+            "Cuts finds the cards your deck can do without",
+            "Adds finds cards your deck is missing",
+            "Every account with a verified email gets free Workshop runs each day",
+        ],
+    },
     // Searching inside one set, and Undo on Add.
     Release {
         version: Version::new(1, 39, 3),

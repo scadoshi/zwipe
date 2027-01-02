@@ -1,8 +1,1 @@
-[
-  {
-    "step": "commander deal, deck creation sorted by price",
-    "route": "/api/commander/deal",
-    "reason": "a price sort now ranks a card sold only in foil by its foil price, where main left it out; the reply's shape is the same",
-    "approved_by": "composer, under Scotty's 2026-12-31 rule on replay approvals"
-  }
-]
+[]

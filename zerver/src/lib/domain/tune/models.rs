@@ -135,9 +135,9 @@ impl Limits {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Audience {
     /// Accounts with a live Tune grant only.
-    #[default]
     Granted,
     /// Every account. One with no grant gets the free daily runs.
+    #[default]
     Everyone,
 }
 
