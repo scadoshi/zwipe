@@ -74,20 +74,19 @@
             (function () {
                 var root = document.documentElement;
 
-                // Before the app is up, the figures roll and the mark shimmers,
-                // written into the text nodes the prerender gave them. The app
+                // Before the app is up, the figures roll, written into the
+                // text nodes the prerender gave them. The app
                 // hydrates onto those same nodes and takes over from wherever
                 // the roll is; the first write that is not ours ends ours.
                 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
                     var entries = [];
-                    document.querySelectorAll(".stat-num, .logo").forEach(function (el) {
+                    document.querySelectorAll(".stat-num").forEach(function (el) {
                         // The text sits after the comment the prerender marks it with.
                         var t = null;
                         el.childNodes.forEach(function (n) { if (!t && n.nodeType === 3 && n.data.trim()) t = n; });
                         if (!t) return;
-                        entries.push({ node: t, real: t.data, last: t.data, logo: el.classList.contains("logo") });
+                        entries.push({ node: t, real: t.data, last: t.data });
                     });
-                    var glyphs = "\u2591\u2592\u2593\u258e\u258d";
                     // A rolled figure keeps the real one's shape, its digits
                     // random and the first never 0: "31.8k" rolls as "57.2k".
                     var rolled = function (real) {
@@ -98,19 +97,6 @@
                             return d;
                         });
                     };
-                    var shimmer = function (real, tick) {
-                        var lines = real.split("\n"), width = 0;
-                        lines.forEach(function (l) { if (l.length > width) width = l.length; });
-                        var front = (tick * 3) % (width + 12);
-                        return lines.map(function (line) {
-                            var out = "";
-                            for (var c = 0; c < line.length; c++) {
-                                var ch = line[c];
-                                out += (ch === " " || c < front) ? ch : glyphs[(c * 7 + tick * 3) % glyphs.length];
-                            }
-                            return out;
-                        }).join("\n");
-                    };
                     var tick = 0;
                     var timer = setInterval(function () {
                         tick++;
@@ -120,7 +106,7 @@
                             if (e.done) return;
                             if (e.node.data !== e.last) { e.done = true; return; }
                             if (over) { e.node.data = e.real; e.done = true; return; }
-                            e.last = e.logo ? shimmer(e.real, tick) : rolled(e.real);
+                            e.last = rolled(e.real);
                             e.node.data = e.last;
                             live++;
                         });

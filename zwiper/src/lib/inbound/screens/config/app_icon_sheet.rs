@@ -14,8 +14,9 @@ use zwipe_core::domain::user::settings;
 use super::APP_ICON_FAILED;
 use crate::outbound::app_icon;
 
-/// The tile: the mark drawn in a theme's own class, so it has the shapes and
-/// colors `zcripts/ios/icon.py` renders, with nothing bundled to show it.
+/// The tile: the mark drawn in a theme's own class, so it has the colors
+/// `zcripts/ios/icon.py` renders, with nothing bundled to show it. Its rows
+/// sit at the logo's own spacing, a little looser than the icon file's.
 #[component]
 fn IconTile(theme: String, mode: String) -> Element {
     rsx! {

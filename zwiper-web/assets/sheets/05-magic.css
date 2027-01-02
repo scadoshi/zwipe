@@ -9617,7 +9617,7 @@ button.outcome-split:focus-visible {
 }
 
 /* The nav's Z: 4px a column and 6px a row, with its top on a whole pixel, so
-   its edges are sharp. The box and its margin add up to the 2.52rem the nav
+   its rows and columns start on whole pixels. The box and its margin add up to the 2.52rem the nav
    bar's height comes from. */
 .nav-logo {
     --logo-column: 0.25rem;
