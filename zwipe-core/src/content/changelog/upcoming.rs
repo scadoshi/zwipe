@@ -8,10 +8,13 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
-    // The drawn logo.
+    // The drawn logo and faster loading.
     Release {
         version: Version::new(1, 40, 1),
         date: None,
-        entries: &["The Zwipe logo is drawn as a picture, so no seams show between its rows"],
+        entries: &[
+            "Cards to swipe and your Activity load faster",
+            "The Zwipe logo is drawn as a picture, so no seams show between its rows",
+        ],
     },
 ];

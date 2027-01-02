@@ -1342,7 +1342,8 @@ impl DeckRepository for Postgres {
         // inverse of the others' rate, smoothed toward the overall rate by
         // PASS_BASELINE_WEIGHT dealt cards. A card needs PASS_MIN_SCORE, so
         // one the others skip about as often takes many skips to show. The
-        // pool is read through a lateral aggregate, as the tags' is.
+        // pool is read through a lateral aggregate, as the tags' is. Both totals
+        // are materialized, so they are summed once for all the candidates.
         let passes = query!(
             r#"WITH mine AS (
                    SELECT card_oracle_id,
@@ -1353,12 +1354,12 @@ impl DeckRepository for Postgres {
                    GROUP BY card_oracle_id
                    HAVING SUM(added) = 0 AND SUM(maybed) = 0 AND SUM(skipped) > 1
                ),
-               overall AS (
+               overall AS MATERIALIZED (
                    SELECT COALESCE(SUM(skipped)::float8
                                    / NULLIF(SUM(added + skipped + maybed), 0)::float8, 0.5) AS rate
                    FROM commander_card_signal
                ),
-               pooled AS (
+               pooled AS MATERIALIZED (
                    SELECT c.card_oracle_id,
                           SUM(c.skipped)::float8 AS skipped,
                           SUM(c.added + c.skipped + c.maybed)::float8 AS seen

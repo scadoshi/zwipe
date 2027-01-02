@@ -2268,9 +2268,10 @@ impl CardRepository for MyPostgres {
             // Synergy wildcard CTE: rank + shuffle + exposure computed once; the
             // two slices at the end page it two ways. The predicate pushes below
             // land inside the CTE, so filters, legality, and suppressions bound
-            // both slices.
+            // both slices. The pool carries only the id and the sort keys; the
+            // served rows join latest_cards back by id, so the sorts stay narrow.
             let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
-                "WITH pool AS (SELECT latest_cards.*, row_number() OVER (ORDER BY ",
+                "WITH pool AS (SELECT latest_cards.id, latest_cards.name, row_number() OVER (ORDER BY ",
             );
             push_score(&mut qb, scores);
             qb.push(
@@ -2305,8 +2306,7 @@ impl CardRepository for MyPostgres {
             // to the daily shuffle alone. Both
             // joins are 1:1 (PK on oracle_id) and aliased so no bare
             // `name`/`oracle_id` collides with the shared WHERE filters.
-            // The pool carries only the id and the sort keys; the served rows join
-            // latest_cards back by id, so the window sorts narrow rows.
+            // The pool carries only the id and the sort keys, as the synergy one does.
             let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
                 "WITH pool AS (SELECT latest_cards.id, latest_cards.name, row_number() OVER (ORDER BY ",
             );
@@ -2534,14 +2534,9 @@ impl CardRepository for MyPostgres {
             // is not guaranteed): band cards in band order, probes last;
             // the Rust splice below lifts them to WILDCARD_POSITION.
             let window = WildcardWindow::new(request.limit(), request.offset());
-            // The commander pool holds keys only, so its page joins the printings back.
-            let served = if popularity_ordering {
-                "SELECT latest_cards.* FROM"
-            } else {
-                "SELECT * FROM"
-            };
+            // The pool holds keys only, so its page joins the printings back.
             qb.push(format!(
-                ") {served} ((SELECT *, 0 AS slice FROM pool \
+                ") SELECT latest_cards.* FROM ((SELECT *, 0 AS slice FROM pool \
                  ORDER BY pool_returned, (rn - 1) / {BAND_SIZE}, shuffle, name ASC, id LIMIT "
             ));
             qb.push_bind(window.band_limit);
@@ -2552,17 +2547,11 @@ impl CardRepository for MyPostgres {
                  ORDER BY pool_returned, pool_shown ASC, shuffle, id LIMIT {WILDCARD_SLOTS} OFFSET "
             ));
             qb.push_bind(window.deep_offset);
-            if popularity_ordering {
-                qb.push(format!(
-                    ")) AS combined JOIN latest_cards ON latest_cards.id = combined.id \
-                     ORDER BY combined.slice ASC, combined.pool_returned, (combined.rn - 1) / {BAND_SIZE}, \
-                     combined.shuffle, combined.name ASC, combined.id"
-                ));
-            } else {
-                qb.push(format!(
-                    ")) AS combined ORDER BY slice ASC, pool_returned, (rn - 1) / {BAND_SIZE}, shuffle, name ASC, id"
-                ));
-            }
+            qb.push(format!(
+                ")) AS combined JOIN latest_cards ON latest_cards.id = combined.id \
+                 ORDER BY combined.slice ASC, combined.pool_returned, (combined.rn - 1) / {BAND_SIZE}, \
+                 combined.shuffle, combined.name ASC, combined.id"
+            ));
         } else if let Some(scores) = synergy_scores {
             // Default synergy ordering: band shuffle over the score.
             // Cards ranked by score are cut into BAND_SIZE hands. Bands stay in
