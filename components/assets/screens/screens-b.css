@@ -2551,16 +2551,16 @@
         visibility 0s 180ms;
 }
 
-/* What the head holds is cut at its edge as it folds, a step out on every
-   side so the x keeps its whole shadow. */
+/* What the head holds is cut at its edge as it folds, far enough out that
+   the x keeps its whole shadow, the deeper one under a mouse too. */
 .reason-box-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 0;
-    margin: calc(-1 * var(--space-3));
-    padding: var(--space-3);
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
+    padding: var(--space-3) var(--space-4) var(--space-5);
     overflow: hidden;
 }
 
